@@ -1,28 +1,26 @@
 """
 Travelogy SmartDesk
-Application entry point.
+Application Entry Point
 """
 
-from __future__ import annotations
-
-import customtkinter as ctk
-
-from app.core.application import SmartDeskApp
 from app.utils.logger import configure_logger
+from app.core.bootstrap import Bootstrap
+from app.core.application import SmartDeskApp
 
 
 def main() -> None:
     """
-    Bootstrap the application.
+    Application entry point.
     """
 
+    # Configure logging first
     configure_logger()
 
-    ctk.set_appearance_mode("System")
-    ctk.set_default_color_theme("blue")
+    # Bootstrap application
+    Bootstrap()
 
+    # Start application
     app = SmartDeskApp()
-
     app.run()
 
 

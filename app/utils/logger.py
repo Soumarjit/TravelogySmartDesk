@@ -10,6 +10,9 @@ from pathlib import Path
 LOG_DIR = Path("logs")
 LOG_FILE = LOG_DIR / "smartdesk.log"
 
+# Global logger object
+logger = logging.getLogger("SmartDesk")
+
 
 def configure_logger() -> None:
     """
@@ -25,8 +28,8 @@ def configure_logger() -> None:
             logging.FileHandler(LOG_FILE, encoding="utf-8"),
             logging.StreamHandler(),
         ],
+        force=True,
     )
 
-    logging.info("===============================================")
-
-    logging.info("Travelogy SmartDesk starting...")
+    logger.info("==================================================")
+    logger.info("Travelogy SmartDesk starting...")
