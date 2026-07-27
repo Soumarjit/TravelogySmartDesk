@@ -66,3 +66,61 @@
 2026-07-25 19:47:13,128 | INFO     | Database schema created.
 2026-07-25 19:47:13,131 | INFO     | Seed data inserted.
 2026-07-25 19:47:13,131 | INFO     | Database initialized.
+2026-07-27 10:33:44,430 | INFO     | ==================================================
+2026-07-27 10:33:44,430 | INFO     | Travelogy SmartDesk starting...
+2026-07-27 10:33:44,430 | INFO     | Bootstrapping application...
+2026-07-27 10:33:44,431 | INFO     | Settings loaded.
+2026-07-27 10:33:44,434 | INFO     | Database connected.
+2026-07-27 10:33:44,438 | INFO     | Database schema created.
+2026-07-27 10:33:44,438 | INFO     | Seed data already exists.
+2026-07-27 10:33:44,438 | INFO     | Database initialized.
+2026-07-27 10:47:02,001 | INFO     | ==================================================
+2026-07-27 10:47:02,001 | INFO     | Travelogy SmartDesk starting...
+2026-07-27 10:47:02,002 | INFO     | Bootstrapping application...
+2026-07-27 10:47:02,002 | INFO     | Settings loaded.
+2026-07-27 10:47:02,003 | INFO     | Database connected.
+2026-07-27 10:47:02,004 | INFO     | Database schema created.
+2026-07-27 10:47:02,006 | INFO     | Seed data already exists.
+2026-07-27 10:47:02,006 | INFO     | Database initialized.
+2026-07-27 10:47:12,871 | INFO     | Database connected.
+2026-07-27 10:47:14,564 | INFO     | Database connected.
+2026-07-27 10:47:16,166 | INFO     | Database connected.
+2026-07-27 10:47:16,612 | INFO     | Database connected.
+2026-07-27 10:47:16,772 | INFO     | Database connected.
+2026-07-27 10:47:16,917 | INFO     | Database connected.
+2026-07-27 10:47:17,053 | INFO     | Database connected.
+2026-07-27 10:47:17,189 | INFO     | Database connected.
+2026-07-27 10:49:20,399 | INFO     | ==================================================
+2026-07-27 10:49:20,399 | INFO     | Travelogy SmartDesk starting...
+2026-07-27 10:49:20,399 | INFO     | Bootstrapping application...
+2026-07-27 10:49:20,399 | INFO     | Settings loaded.
+2026-07-27 10:49:20,400 | INFO     | Database connected.
+2026-07-27 10:49:20,400 | INFO     | Database schema created.
+2026-07-27 10:49:20,400 | INFO     | Seed data already exists.
+2026-07-27 10:49:20,400 | INFO     | Database initialized.
+2026-07-27 10:49:21,882 | INFO     | Database connected.
+2026-07-27 10:49:22,480 | INFO     | Database connected.
+2026-07-27 10:49:22,632 | INFO     | Database connected.
+2026-07-27 10:50:17,813 | INFO     | Database connected.
+2026-07-27 10:50:21,276 | INFO     | Database connected.
+2026-07-27 10:50:22,212 | INFO     | Database connected.
+2026-07-27 11:01:57,599 | INFO     | ==================================================
+2026-07-27 11:01:57,599 | INFO     | Travelogy SmartDesk starting...
+2026-07-27 11:01:57,599 | INFO     | Bootstrapping application...
+2026-07-27 11:01:57,599 | INFO     | Settings loaded.
+2026-07-27 11:01:57,599 | INFO     | Database connected.
+2026-07-27 11:01:57,600 | INFO     | Database schema created.
+2026-07-27 11:01:57,600 | INFO     | Seed data already exists.
+2026-07-27 11:01:57,600 | INFO     | Database initialized.
+2026-07-27 11:01:59,436 | INFO     | Database connected.
+2026-07-27 11:03:03,806 | INFO     | Database connected.
+2026-07-27 11:36:17,937 | INFO     | ==================================================
+2026-07-27 11:36:17,937 | INFO     | Travelogy SmartDesk starting...
+2026-07-27 11:36:17,937 | INFO     | Bootstrapping application...
+2026-07-27 11:36:17,938 | INFO     | Settings loaded.
+2026-07-27 11:36:17,938 | INFO     | Database connected.
+2026-07-27 11:36:17,939 | INFO     | Database schema created.
+2026-07-27 11:36:17,939 | INFO     | Seed data already exists.
+2026-07-27 11:36:17,939 | INFO     | Database initialized.
+2026-07-27 11:36:54,216 | INFO     | Database connected.
+2026-07-27 11:36:54,216 | INFO     | Database connected.
