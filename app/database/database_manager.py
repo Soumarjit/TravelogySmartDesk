@@ -1,77 +1,125 @@
 """
-Database manager.
+Database Manager
 """
 
 import sqlite3
-from pathlib import Path
 
 from app.utils.logger import logger
 
-from .schema import SCHEMA
+from .schema import create_tables, DATABASE_PATH
 from .seed_data import CATEGORIES, REMARKS
 
 
 class DatabaseManager:
-
-    DB_PATH = Path("app/database/smartdesk.db")
+    """
+    Handles database initialization and seed data.
+    """
 
     def __init__(self):
 
-        self.connection = sqlite3.connect(self.DB_PATH)
-
+        self.connection = sqlite3.connect(DATABASE_PATH)
         self.connection.row_factory = sqlite3.Row
 
         logger.info("Database connected.")
 
+    # ==========================================================
+    # Initialize
+    # ==========================================================
+
     def initialize(self):
 
-        self.create_tables()
+        create_tables()
 
         self.seed_database()
 
-    def create_tables(self):
-
-        self.connection.executescript(SCHEMA)
-
-        self.connection.commit()
-
-        logger.info("Database schema created.")
+    # ==========================================================
+    # Seed Database
+    # ==========================================================
 
     def seed_database(self):
 
         cursor = self.connection.cursor()
 
+        # ------------------------------------------------------
+        # Categories
+        # ------------------------------------------------------
+
         cursor.execute("SELECT COUNT(*) FROM categories")
 
-        count = cursor.fetchone()[0]
+        if cursor.fetchone()[0] == 0:
 
-        if count > 0:
-
-            logger.info("Seed data already exists.")
-
-            return
-
-        cursor.executemany(
-            "INSERT INTO categories(name) VALUES(?)",
-            CATEGORIES,
-        )
-
-        cursor.executemany(
-            """
-            INSERT INTO remarks
-            (
-                category_id,
-                title,
-                content
+            cursor.executemany(
+                """
+                INSERT INTO categories(name)
+                VALUES(?)
+                """,
+                [(category,) for category in CATEGORIES],
             )
-            VALUES
-            (
-                ?, ?, ?
+
+            logger.info("Categories inserted.")
+
+        # ------------------------------------------------------
+        # Build Category Map
+        # ------------------------------------------------------
+
+        cursor.execute("""
+            SELECT
+                id,
+                name
+            FROM categories
+            """)
+
+        category_map = {row["name"]: row["id"] for row in cursor.fetchall()}
+
+        # ------------------------------------------------------
+        # Remarks
+        # ------------------------------------------------------
+
+        cursor.execute("SELECT COUNT(*) FROM remarks")
+
+        if cursor.fetchone()[0] == 0:
+
+            records = []
+
+            for remark in REMARKS:
+
+                records.append(
+                    (
+                        category_map[remark["category"]],
+                        remark["title"],
+                        remark["content"],
+                        remark["keywords"],
+                    )
+                )
+
+            cursor.executemany(
+                """
+                INSERT INTO remarks
+                (
+                    category_id,
+                    title,
+                    content,
+                    keywords
+                )
+
+                VALUES
+                (
+                    ?, ?, ?, ?
+                )
+                """,
+                records,
             )
-            """,
-            REMARKS,
-        )
+
+            logger.info("Remarks inserted.")
 
         self.connection.commit()
 
-        logger.info("Seed data inserted.")
+    # ==========================================================
+    # Close
+    # ==========================================================
+
+    def close(self):
+
+        self.connection.close()
+
+        logger.info("Database connection closed.")

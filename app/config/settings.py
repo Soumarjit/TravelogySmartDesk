@@ -5,6 +5,7 @@ Holds global configuration values.
 """
 
 from pathlib import Path
+import sys
 
 
 class Settings:
@@ -13,7 +14,12 @@ class Settings:
     def __init__(self) -> None:
         self.theme = "dark"
 
-        self.database_path = Path("app/database/smartdesk.db")
+        if getattr(sys, "frozen", False):
+            base_path = Path(sys.executable).parent
+        else:
+            base_path = Path(__file__).resolve().parents[2]
+
+        self.database_path = base_path / "smartdesk.db"
 
         self.logs_path = Path("logs")
 
@@ -25,7 +31,7 @@ class Settings:
 
         self.themes_path = Path("app/resources/themes")
 
-        self.backup_path = Path("backup")
+        self.backup_path = Path("backups")
 
         self.default_page = "Dashboard"
 

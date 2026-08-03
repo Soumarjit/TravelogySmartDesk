@@ -61,3 +61,21 @@ class CategoryRepository:
             id=row["id"],
             name=row["name"],
         )
+
+    # ==========================================================
+    # Statistics
+    # ==========================================================
+
+    def get_total_categories(self):
+        """
+        Returns total number of categories.
+        """
+
+        cursor = self.connection.cursor()
+
+        cursor.execute("""
+            SELECT COUNT(*)
+            FROM categories;
+        """)
+
+        return cursor.fetchone()[0]

@@ -1,13 +1,264 @@
 import customtkinter as ctk
 
+from app.ui.utilities.date_time_difference_frame import (
+    DateTimeDifferenceFrame,
+)
+from app.ui.utilities.add_subtract_days_frame import AddSubtractDaysFrame
+from app.ui.utilities.date_format_converter_frame import DateFormatConverterFrame
+from app.ui.utilities.agent_workspace_frame import AgentWorkspaceFrame
+
 
 class UtilitiesPage(ctk.CTkFrame):
+
     def __init__(self, parent):
         super().__init__(parent)
 
-        title = ctk.CTkLabel(
+        # ==========================================================
+        # Page Header
+        # ==========================================================
+
+        header = ctk.CTkFrame(
             self,
-            text="Utilities",
-            font=("Segoe UI", 28, "bold"),
+            fg_color="transparent",
         )
-        title.pack(pady=35)
+
+        header.pack(
+            fill="x",
+            padx=30,
+            pady=(25, 15),
+        )
+
+        title = ctk.CTkLabel(
+            header,
+            text="Utilities",
+            font=("Segoe UI", 30, "bold"),
+        )
+
+        title.pack(anchor="w")
+
+        # ==========================================================
+        # Main Body
+        # ==========================================================
+
+        body = ctk.CTkFrame(
+            self,
+            fg_color="transparent",
+        )
+
+        body.pack(
+            fill="both",
+            expand=True,
+            padx=30,
+            pady=(0, 20),
+        )
+
+        body.grid_columnconfigure(1, weight=1)
+        body.grid_rowconfigure(0, weight=1)
+
+        # ==========================================================
+        # Navigation Panel
+        # ==========================================================
+
+        self.navigation_frame = ctk.CTkFrame(
+            body,
+            fg_color="#242A38",
+            corner_radius=16,
+            width=220,
+        )
+
+        self.navigation_frame.grid(
+            row=0,
+            column=0,
+            sticky="ns",
+            padx=(0, 20),
+        )
+
+        self.navigation_frame.grid_propagate(False)
+
+        navigation_title = ctk.CTkLabel(
+            self.navigation_frame,
+            text="🛠 Utilities",
+            font=("Segoe UI", 18, "bold"),
+        )
+
+        navigation_title.pack(
+            anchor="w",
+            padx=20,
+            pady=(20, 15),
+        )
+
+        # ==========================================================
+        # Navigation Buttons
+        # ==========================================================
+
+        button_style = {
+            "anchor": "w",
+            "height": 46,
+            "corner_radius": 10,
+            "font": ("Segoe UI", 14),
+        }
+
+        self.date_time_difference_btn = ctk.CTkButton(
+            self.navigation_frame,
+            text="🧮  Date & Time Difference",
+            command=lambda: self.show_frame("date_time_difference"),
+            **button_style,
+        )
+
+        self.add_subtract_btn = ctk.CTkButton(
+            self.navigation_frame,
+            text="📆  Add / Subtract Days",
+            command=lambda: self.show_frame("add_subtract"),
+            **button_style,
+        )
+
+        self.date_format_btn = ctk.CTkButton(
+            self.navigation_frame,
+            text="📅  Date Format",
+            command=lambda: self.show_frame("date_format"),
+            **button_style,
+        )
+
+        self.agent_workspace_btn = ctk.CTkButton(
+            self.navigation_frame,
+            text="📋  Agent Workspace",
+            command=lambda: self.show_frame("agent_workspace"),
+            **button_style,
+        )
+
+        # ==========================================================
+        # Utility Frames
+        # ==========================================================
+        self.date_time_difference_btn.pack(fill="x", padx=20, pady=(10, 10))
+        self.add_subtract_btn.pack(fill="x", padx=20, pady=10)
+        self.date_format_btn.pack(fill="x", padx=20, pady=10)
+        self.agent_workspace_btn.pack(fill="x", padx=20, pady=10)
+
+        # ==========================================================
+        # Content Panel
+        # ==========================================================
+
+        self.content_frame = ctk.CTkFrame(
+            body,
+            corner_radius=16,
+        )
+
+        self.content_frame.grid(
+            row=0,
+            column=1,
+            sticky="nsew",
+        )
+        self.content_frame.grid_columnconfigure(0, weight=1)
+        self.content_frame.grid_rowconfigure(0, weight=1)
+        self.date_time_difference_frame = DateTimeDifferenceFrame(self.content_frame)
+        self.add_subtract_frame = AddSubtractDaysFrame(self.content_frame)
+        self.date_format_frame = DateFormatConverterFrame(self.content_frame)
+        self.agent_workspace_frame = AgentWorkspaceFrame(self.content_frame)
+
+        self.show_frame("date_time_difference")
+        # ==========================================================
+        # Close widget popups when the window moves/resizes
+        # ==========================================================
+
+        self.winfo_toplevel().bind("<Configure>", self._on_window_configure)
+
+    def show_frame(self, frame_name):
+
+        # Hide all frames
+        self.date_time_difference_frame.grid_forget()
+        self.add_subtract_frame.grid_forget()
+        self.date_format_frame.grid_forget()
+        self.agent_workspace_frame.grid_forget()
+
+        # Reset button colours
+        buttons = [
+            self.date_time_difference_btn,
+            self.add_subtract_btn,
+            self.date_format_btn,
+            self.agent_workspace_btn,
+        ]
+
+        for button in buttons:
+            button.configure(
+                fg_color="transparent",
+                hover_color="#1D4ED8",
+                text_color="gray85",
+            )
+
+        if frame_name == "date_time_difference":
+
+            self.date_time_difference_frame.grid(
+                row=0,
+                column=0,
+                sticky="nsew",
+                padx=20,
+                pady=20,
+            )
+
+            self.date_time_difference_btn.configure(
+                fg_color="#2563EB",
+                text_color="white",
+            )
+
+        elif frame_name == "add_subtract":
+
+            self.add_subtract_frame.grid(
+                row=0,
+                column=0,
+                sticky="nsew",
+                padx=20,
+                pady=20,
+            )
+
+            self.add_subtract_btn.configure(
+                fg_color="#2563EB",
+                text_color="white",
+            )
+
+        elif frame_name == "date_format":
+
+            self.date_format_frame.grid(
+                row=0,
+                column=0,
+                sticky="nsew",
+                padx=20,
+                pady=20,
+            )
+
+            self.date_format_btn.configure(
+                fg_color="#2563EB",
+                text_color="white",
+            )
+
+        elif frame_name == "agent_workspace":
+
+            self.agent_workspace_frame.grid(
+                row=0,
+                column=0,
+                sticky="nsew",
+                padx=20,
+                pady=20,
+            )
+
+            self.agent_workspace_btn.configure(
+                fg_color="#2563EB",
+                text_color="white",
+            )
+
+    # ==========================================================
+    # Window Events
+    # ==========================================================
+
+    def _on_window_configure(self, event=None):
+        """
+        Close any open widget popups whenever the main
+        application window moves or resizes.
+        """
+
+        frame = self.date_time_difference_frame
+
+        frame.start_date.close_popup()
+        frame.end_date.close_popup()
+
+        frame.start_time.close_popup()
+        frame.end_time.close_popup()

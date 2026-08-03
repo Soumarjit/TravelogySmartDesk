@@ -5,7 +5,7 @@ Contains metadata used throughout the application.
 """
 
 APP_NAME = "Travelogy SmartDesk"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0 Beta"
 APP_COMPANY = "Travelogy"
 
 WINDOW_WIDTH = 1400

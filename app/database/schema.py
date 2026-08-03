@@ -1,70 +1,146 @@
 """
-SQLite schema for Travelogy SmartDesk.
+Travelogy SmartDesk
+Database Schema
 """
 
-SCHEMA = """
+import sqlite3
+from pathlib import Path
 
-CREATE TABLE IF NOT EXISTS categories
-(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+from app.config.settings import Settings
 
-    name TEXT NOT NULL UNIQUE,
+DATABASE_PATH = Settings().database_path
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
 
-CREATE TABLE IF NOT EXISTS remarks
-(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+def get_connection():
+    """
+    Returns SQLite connection.
+    """
+    return sqlite3.connect(DATABASE_PATH)
 
-    category_id INTEGER NOT NULL,
 
-    title TEXT NOT NULL,
+def create_tables():
+    """
+    Creates all database tables.
+    """
 
-    content TEXT NOT NULL,
+    conn = get_connection()
+    cursor = conn.cursor()
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    # ==========================================================
+    # Categories
+    # ==========================================================
 
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE
+        )
+    """)
 
-    FOREIGN KEY(category_id)
-        REFERENCES categories(id)
-);
+    # ==========================================================
+    # Remarks
+    # ==========================================================
 
-CREATE TABLE IF NOT EXISTS remark_keywords
-(
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS remarks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            keywords TEXT,
+            usage_count INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    remark_id INTEGER NOT NULL,
+            FOREIGN KEY(category_id)
+            REFERENCES categories(id)
+        )
+    """)
 
-    keyword TEXT NOT NULL,
+    # ==========================================================
+    # Favourites
+    # ==========================================================
 
-    FOREIGN KEY(remark_id)
-        REFERENCES remarks(id)
-);
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS favourites (
+            remark_id INTEGER PRIMARY KEY,
 
-CREATE TABLE IF NOT EXISTS favourites
-(
-    remark_id INTEGER PRIMARY KEY
-);
+            FOREIGN KEY(remark_id)
+            REFERENCES remarks(id)
+        )
+    """)
 
-CREATE TABLE IF NOT EXISTS pinned
-(
-    remark_id INTEGER PRIMARY KEY
-);
+    # ==========================================================
+    # Recent
+    # ==========================================================
 
-CREATE TABLE IF NOT EXISTS recent
-(
-    remark_id INTEGER PRIMARY KEY,
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS recent (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            remark_id INTEGER NOT NULL,
+            copied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    last_used TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+            FOREIGN KEY(remark_id)
+            REFERENCES remarks(id)
+        )
+    """)
 
-CREATE TABLE IF NOT EXISTS settings
-(
-    key TEXT PRIMARY KEY,
+    # ==========================================================
+    # Clipboard History
+    # ==========================================================
 
-    value TEXT
-);
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS clipboard_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            remark_id INTEGER,
+            copied_text TEXT,
+            copied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-"""
+            FOREIGN KEY(remark_id)
+            REFERENCES remarks(id)
+        )
+    """)
+
+    # ==========================================================
+    # Pinned Templates
+    # ==========================================================
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS pinned_templates (
+            remark_id INTEGER PRIMARY KEY,
+
+            FOREIGN KEY(remark_id)
+            REFERENCES remarks(id)
+        )
+    """)
+
+    # ==========================================================
+    # Indexes
+    # ==========================================================
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_category
+        ON remarks(category_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_title
+        ON remarks(title)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_keywords
+        ON remarks(keywords)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_usage
+        ON remarks(usage_count)
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+if __name__ == "__main__":
+    create_tables()

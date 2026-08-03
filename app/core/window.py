@@ -2,6 +2,8 @@
 Main application window.
 """
 
+from pathlib import Path
+
 import customtkinter as ctk
 
 from app.config import (
@@ -32,6 +34,15 @@ class MainWindow(ctk.CTk):
 
     def __init__(self):
         super().__init__()
+        icon_path = (
+            Path(__file__).resolve().parent.parent
+            / "resources"
+            / "icons"
+            / "travelogy_smartdesk.ico"
+        )
+
+        if icon_path.exists():
+            self.iconbitmap(str(icon_path))
 
         # -------------------------
         # Window Settings
@@ -165,6 +176,8 @@ class MainWindow(ctk.CTk):
             padx=15,
             pady=15,
         )
+        if hasattr(self.current_page, "on_show"):
+            self.current_page.on_show()
 
         self.status_bar.set(f"{page_name} opened")
 

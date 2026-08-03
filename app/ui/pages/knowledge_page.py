@@ -13,10 +13,12 @@ class KnowledgePage(ctk.CTkFrame):
 
     def __init__(self, parent):
         super().__init__(parent)
+        print("KnowledgePage initialized")
 
         # Services
         self.knowledge_service = KnowledgeService()
         self.selected_remark = None
+        self.search_results = []
         # Build UI
         self._create_layout()
 
@@ -43,6 +45,15 @@ class KnowledgePage(ctk.CTkFrame):
             self,
             placeholder_text="Search remarks...",
             height=36,
+        )
+
+        self.search_entry.bind(
+            "<KeyRelease>",
+            self._search_templates,
+        )
+        self.search_entry.bind(
+            "<Return>",
+            self._open_first_search_result,
         )
 
         self.search_entry.grid(
@@ -167,6 +178,7 @@ class KnowledgePage(ctk.CTkFrame):
         self.copy_button = ctk.CTkButton(
             button_frame,
             text="Copy",
+            command=self._copy_remark,
         )
 
         self.copy_button.pack(
@@ -179,6 +191,7 @@ class KnowledgePage(ctk.CTkFrame):
         self.favourite_button = ctk.CTkButton(
             button_frame,
             text="Favourite",
+            command=self._toggle_favourite,
         )
 
         self.favourite_button.pack(
@@ -196,9 +209,9 @@ class KnowledgePage(ctk.CTkFrame):
         """
         Load categories from SQLite.
         """
-
+        print("Loading categories...")
         categories = self.knowledge_service.get_categories()
-
+        print(categories)
         for category in categories:
 
             button = ctk.CTkButton(
@@ -256,3 +269,95 @@ class KnowledgePage(ctk.CTkFrame):
             "1.0",
             remark.content,
         )
+
+        # Update Favourite button
+        if self.knowledge_service.is_favourite(remark.id):
+            self.favourite_button.configure(text="★ Remove Favourite")
+        else:
+            self.favourite_button.configure(text="☆ Add Favourite")
+
+    def _search_templates(self, event=None):
+        """
+        Search remarks while typing.
+        """
+
+        query = self.search_entry.get().strip()
+
+        for widget in self.template_list.winfo_children():
+            widget.destroy()
+
+        if not query:
+            return
+
+        self.search_results = self.knowledge_service.search(query)
+
+        for remark in self.search_results:
+
+            button = ctk.CTkButton(
+                self.template_list,
+                text=remark.title,
+                command=lambda r=remark: self._show_preview(r),
+            )
+
+            button.pack(
+                fill="x",
+                pady=3,
+            )
+
+    def _open_first_search_result(self, event=None):
+        """
+        Opens the first search result when Enter is pressed.
+        """
+
+        if not self.search_results:
+            return
+
+        first_remark = self.search_results[0]
+
+        self._show_preview(first_remark)
+
+    def _copy_selected_shortcut(self, event=None):
+        """
+        Ctrl + C copies the currently selected remark.
+        """
+
+        self._copy_remark()
+
+        return "break"
+
+    def _copy_remark(self):
+        """
+        Copy selected remark.
+        """
+
+        if self.selected_remark is None:
+            return
+
+        remark = self.knowledge_service.copy_remark(self.selected_remark.id)
+
+        if remark is None:
+            return
+
+        self.clipboard_clear()
+        self.clipboard_append(remark.content)
+
+        print("Copied:", remark.title)
+        self.focus()
+        self.search_entry.focus_set()
+
+    def _toggle_favourite(self):
+        """
+        Add or remove favourite.
+        """
+
+        if self.selected_remark is None:
+            return
+
+        is_favourite = self.knowledge_service.toggle_favourite(self.selected_remark.id)
+
+        if is_favourite:
+            self.favourite_button.configure(text="★ Remove Favourite")
+            print("Added to favourites.")
+        else:
+            self.favourite_button.configure(text="☆ Add Favourite")
+            print("Removed from favourites.")
