@@ -106,6 +106,9 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         self.operation = ctk.StringVar(
             value="add",
         )
+        self.day_type = ctk.StringVar(
+            value="calendar",
+        )
 
         self.radio_frame = ctk.CTkFrame(
             self.input_frame,
@@ -139,7 +142,52 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         self.subtract_radio.pack(
             side="left",
         )
+        # ----------------------------------------------------------
+        # Day Type
+        # ----------------------------------------------------------
 
+        day_type_label = ctk.CTkLabel(
+            self.input_frame,
+            text="Day Type",
+            font=("Segoe UI", 14, "bold"),
+        )
+
+        day_type_label.pack(
+            anchor="w",
+        )
+
+        self.day_type_frame = ctk.CTkFrame(
+            self.input_frame,
+            fg_color="transparent",
+        )
+
+        self.day_type_frame.pack(
+            anchor="w",
+            pady=(6, 20),
+        )
+
+        self.calendar_radio = ctk.CTkRadioButton(
+            self.day_type_frame,
+            text="Calendar Days",
+            variable=self.day_type,
+            value="calendar",
+        )
+
+        self.calendar_radio.pack(
+            side="left",
+            padx=(0, 25),
+        )
+
+        self.working_radio = ctk.CTkRadioButton(
+            self.day_type_frame,
+            text="Working Days (Exclude Sat/Sun)",
+            variable=self.day_type,
+            value="working",
+        )
+
+        self.working_radio.pack(
+            side="left",
+        )
         # ----------------------------------------------------------
         # Number of Days
         # ----------------------------------------------------------
@@ -228,7 +276,7 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         )
 
         self.result_label.pack(
-            pady=(0, 60),
+            pady=(0, 0),
         )
 
         # ==========================================================
@@ -245,6 +293,34 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         Press Enter to calculate.
         """
         self.calculate_date()
+
+    def _add_working_days(self, start_date, days):
+
+        current = start_date
+        remaining = days
+
+        while remaining > 0:
+
+            current += timedelta(days=1)
+
+            if current.weekday() < 5:
+                remaining -= 1
+
+        return current
+
+    def _subtract_working_days(self, start_date, days):
+
+        current = start_date
+        remaining = days
+
+        while remaining > 0:
+
+            current -= timedelta(days=1)
+
+            if current.weekday() < 5:
+                remaining -= 1
+
+        return current
 
     # ==========================================================
     # Calculate Date
@@ -287,13 +363,34 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         # Add / Subtract
         # ---------------------------------------------
 
-        if self.operation.get() == "add":
+        operation = self.operation.get()
+        day_type = self.day_type.get()
 
-            result = base_date + timedelta(days=days)
+        if day_type == "calendar":
+
+            if operation == "add":
+
+                result = base_date + timedelta(days=days)
+
+            else:
+
+                result = base_date - timedelta(days=days)
 
         else:
 
-            result = base_date - timedelta(days=days)
+            if operation == "add":
+
+                result = self._add_working_days(
+                    base_date,
+                    days,
+                )
+
+            else:
+
+                result = self._subtract_working_days(
+                    base_date,
+                    days,
+                )
 
         # ---------------------------------------------
         # Update Result
@@ -315,5 +412,6 @@ class AddSubtractDaysFrame(ScrollableUtilityFrame):
         print("Base Date :", base_date)
         print("Days      :", days)
         print("Operation :", self.operation.get())
+        print("Day Type  :", self.day_type.get())
         print("Result    :", formatted)
         print("--------------------------------")

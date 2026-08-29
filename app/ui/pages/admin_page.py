@@ -3,6 +3,7 @@ from tkinter import messagebox
 
 from app.services.backup_service import BackupService
 from app.services.knowledge_service import KnowledgeService
+from app.services.database_repair_service import DatabaseRepairService
 from app.ui.widgets.message_bar import MessageBar
 
 
@@ -12,6 +13,7 @@ class AdminPage(ctk.CTkFrame):
         super().__init__(parent)
         self.backup_service = BackupService()
         self.knowledge_service = KnowledgeService()
+        self.database_repair_service = DatabaseRepairService()
 
         # ==========================================================
         # Title
@@ -121,6 +123,18 @@ class AdminPage(ctk.CTkFrame):
             padx=20,
             pady=(0, 15),
         )
+        self.rebuild_database_button = ctk.CTkButton(
+            self.database_card,
+            text="🔧 Rebuild Database",
+            height=38,
+            command=self.rebuild_database,
+        )
+
+        self.rebuild_database_button.pack(
+            fill="x",
+            padx=20,
+            pady=(0, 15),
+        )
 
         # ==========================================================
         # Maintenance Card
@@ -157,19 +171,19 @@ class AdminPage(ctk.CTkFrame):
         # ----------------------------------------------------------
         # Clear Clipboard History
         # ----------------------------------------------------------
+        # Clipboard history removal removed in v1.1
+        # self.clear_clipboard_button = ctk.CTkButton(
+        #     self.maintenance_card,
+        #     text="🗑 Clear Clipboard History",
+        #     height=38,
+        #     command=self.clear_clipboard_history,
+        # )
 
-        self.clear_clipboard_button = ctk.CTkButton(
-            self.maintenance_card,
-            text="🗑 Clear Clipboard History",
-            height=38,
-            command=self.clear_clipboard_history,
-        )
-
-        self.clear_clipboard_button.pack(
-            fill="x",
-            padx=20,
-            pady=(0, 15),
-        )
+        # self.clear_clipboard_button.pack(
+        #     fill="x",
+        #     padx=20,
+        #     pady=(0, 15),
+        # )
 
         # ----------------------------------------------------------
         # Clear Recent History
@@ -279,7 +293,7 @@ class AdminPage(ctk.CTkFrame):
 
         footer = ctk.CTkLabel(
             self,
-            text="© 2026 Travelogy SmartDesk v1.0 Beta",
+            text="© 2026 Travelogy SmartDesk v1.1",
             font=("Segoe UI", 12),
         )
 
@@ -300,6 +314,31 @@ class AdminPage(ctk.CTkFrame):
         """
 
         self.backup_service.open_backup_folder()
+
+    def rebuild_database(self):
+        """
+        Rebuild database safely.
+        """
+
+        answer = messagebox.askyesno(
+            "Rebuild Database",
+            "This will create missing tables and seed data.\n\n"
+            "Existing favourites, recents and templates will NOT be deleted.\n\n"
+            "Continue?",
+        )
+
+        if not answer:
+            return
+
+        try:
+
+            self.database_repair_service.rebuild_database()
+
+            self.message_bar.success("Database rebuilt successfully.")
+
+        except Exception as e:
+
+            self.message_bar.error(f"Database rebuild failed: {str(e)}")
 
     def clear_clipboard_history(self):
         """

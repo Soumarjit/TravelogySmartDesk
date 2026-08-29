@@ -2,9 +2,11 @@
 Main application window.
 """
 
-from pathlib import Path
+import ctypes
 
 import customtkinter as ctk
+
+from app.utils.resources import resource_path
 
 from app.config import (
     APP_NAME,
@@ -20,8 +22,8 @@ from app.ui.pages import (
     KnowledgePage,
     RecentPage,
     FavouritePage,
-    ClipboardPage,
     UtilitiesPage,
+    HelpPage,
     SettingsPage,
     AdminPage,
 )
@@ -34,33 +36,93 @@ class MainWindow(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        icon_path = (
-            Path(__file__).resolve().parent.parent
-            / "resources"
-            / "icons"
-            / "travelogy_smartdesk.ico"
+
+        # Windows Application ID
+        myappid = "Travelogy.SmartDesk.1.1"
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+
+        # Application icon
+        icon_path = resource_path(
+            "icons",
+            "travelogy_smartdesk.ico",
         )
 
         if icon_path.exists():
-            self.iconbitmap(str(icon_path))
+            self.after(
+                100,
+                lambda: self.iconbitmap(str(icon_path)),
+            )
 
         # -------------------------
         # Window Settings
         # -------------------------
 
         self.title(f"{APP_NAME} v{APP_VERSION}")
+
         self.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
-        self.minsize(MIN_WIDTH, MIN_HEIGHT)
+
+        self.minsize(
+            MIN_WIDTH,
+            MIN_HEIGHT,
+        )
+
+        # Start maximized
+        self.after(
+            100,
+            lambda: self.state("zoomed"),
+        )
 
         ctk.set_appearance_mode("Dark")
         ctk.set_default_color_theme("blue")
 
+        # -------------------------
+        # Page Management
+        # -------------------------
+
         self.current_page = None
+
+        # Stores already-created pages
+        self.page_cache = {}
+        self._register_shortcuts()
+        # -------------------------
+        # Create Layout
+        # -------------------------
 
         self._create_layout()
 
         # Open Dashboard on startup
+        self.show_page(
+            DashboardPage,
+            "Dashboard",
+        )
+
+    # ==========================================================
+    # Keyboard Shortcuts
+    # ==========================================================
+
+    def _register_shortcuts(self):
+
+        self.bind_all("<Control-d>", self._shortcut_dashboard)
+        self.bind_all("<Control-k>", self._shortcut_knowledge)
+        self.bind_all("<Control-r>", self._shortcut_recent)
+        self.bind_all("<Control-u>", self._shortcut_utilities)
+        self.bind_all("<Control-F>", self._shortcut_favourites)
+
+    def _shortcut_dashboard(self, event=None):
         self.show_page(DashboardPage, "Dashboard")
+
+    def _shortcut_knowledge(self, event=None):
+        self.show_page(KnowledgePage, "Knowledge")
+
+    def _shortcut_recent(self, event=None):
+        self.show_page(RecentPage, "Recent")
+
+    def _shortcut_utilities(self, event=None):
+        self.show_page(UtilitiesPage, "Utilities")
+
+    def _shortcut_favourites(self, event=None):
+        self.show_page(FavouritePage, "Favourite")
 
     # ==========================================================
     # Layout
@@ -70,14 +132,24 @@ class MainWindow(ctk.CTk):
 
         # Root Grid
 
-        self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(
+            1,
+            weight=1,
+        )
+
+        self.grid_rowconfigure(
+            0,
+            weight=1,
+        )
 
         # -------------------------
         # Sidebar
         # -------------------------
 
-        self.sidebar = ctk.CTkFrame(self, width=220)
+        self.sidebar = ctk.CTkFrame(
+            self,
+            width=220,
+        )
 
         self.sidebar.grid(
             row=0,
@@ -101,8 +173,15 @@ class MainWindow(ctk.CTk):
             pady=(10, 0),
         )
 
-        self.content.grid_rowconfigure(0, weight=1)
-        self.content.grid_columnconfigure(0, weight=1)
+        self.content.grid_rowconfigure(
+            0,
+            weight=1,
+        )
+
+        self.content.grid_columnconfigure(
+            0,
+            weight=1,
+        )
 
         # -------------------------
         # Status Bar
@@ -127,7 +206,9 @@ class MainWindow(ctk.CTk):
             font=("Segoe UI", 22, "bold"),
         )
 
-        title.pack(pady=(25, 30))
+        title.pack(
+            pady=(25, 30),
+        )
 
         # -------------------------
         # Navigation Buttons
@@ -138,8 +219,8 @@ class MainWindow(ctk.CTk):
             ("Knowledge", KnowledgePage),
             ("Recent", RecentPage),
             ("Favourite", FavouritePage),
-            ("Clipboard", ClipboardPage),
             ("Utilities", UtilitiesPage),
+            ("Help", HelpPage),
             ("Settings", SettingsPage),
             ("Admin", AdminPage),
         ]
@@ -150,7 +231,10 @@ class MainWindow(ctk.CTk):
                 self.sidebar,
                 text=text,
                 height=42,
-                command=lambda p=page, t=text: self.show_page(p, t),
+                command=lambda p=page, t=text: self.show_page(
+                    p,
+                    t,
+                ),
             )
 
             btn.pack(
@@ -165,18 +249,31 @@ class MainWindow(ctk.CTk):
 
     def show_page(self, page_class, page_name):
 
+        # Hide current page instead of destroying it
         if self.current_page is not None:
-            self.current_page.destroy()
+            self.current_page.pack_forget()
 
-        self.current_page = page_class(self.content)
+        # Use cached page if it already exists
+        if page_class not in self.page_cache:
 
+            self.page_cache[page_class] = page_class(self.content)
+
+        # Retrieve cached page
+        self.current_page = self.page_cache[page_class]
+
+        # Show page
         self.current_page.pack(
             fill="both",
             expand=True,
             padx=15,
             pady=15,
         )
-        if hasattr(self.current_page, "on_show"):
+
+        # Allow page to refresh when shown
+        if hasattr(
+            self.current_page,
+            "on_show",
+        ):
             self.current_page.on_show()
 
         self.status_bar.set(f"{page_name} opened")

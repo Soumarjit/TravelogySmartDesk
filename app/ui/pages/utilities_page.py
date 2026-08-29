@@ -126,13 +126,29 @@ class UtilitiesPage(ctk.CTkFrame):
             **button_style,
         )
 
-        # ==========================================================
-        # Utility Frames
-        # ==========================================================
-        self.date_time_difference_btn.pack(fill="x", padx=20, pady=(10, 10))
-        self.add_subtract_btn.pack(fill="x", padx=20, pady=10)
-        self.date_format_btn.pack(fill="x", padx=20, pady=10)
-        self.agent_workspace_btn.pack(fill="x", padx=20, pady=10)
+        self.date_time_difference_btn.pack(
+            fill="x",
+            padx=20,
+            pady=(10, 10),
+        )
+
+        self.add_subtract_btn.pack(
+            fill="x",
+            padx=20,
+            pady=10,
+        )
+
+        self.date_format_btn.pack(
+            fill="x",
+            padx=20,
+            pady=10,
+        )
+
+        self.agent_workspace_btn.pack(
+            fill="x",
+            padx=20,
+            pady=10,
+        )
 
         # ==========================================================
         # Content Panel
@@ -148,29 +164,100 @@ class UtilitiesPage(ctk.CTkFrame):
             column=1,
             sticky="nsew",
         )
-        self.content_frame.grid_columnconfigure(0, weight=1)
-        self.content_frame.grid_rowconfigure(0, weight=1)
-        self.date_time_difference_frame = DateTimeDifferenceFrame(self.content_frame)
-        self.add_subtract_frame = AddSubtractDaysFrame(self.content_frame)
-        self.date_format_frame = DateFormatConverterFrame(self.content_frame)
-        self.agent_workspace_frame = AgentWorkspaceFrame(self.content_frame)
+
+        self.content_frame.grid_columnconfigure(
+            0,
+            weight=1,
+        )
+
+        self.content_frame.grid_rowconfigure(
+            0,
+            weight=1,
+        )
+
+        # ==========================================================
+        # Utility Frame Cache
+        # ==========================================================
+
+        self.utility_frames = {}
+
+        # ==========================================================
+        # Load Only Initial Utility
+        # ==========================================================
+
+        self._create_utility_frame("date_time_difference")
 
         self.show_frame("date_time_difference")
+
         # ==========================================================
         # Close widget popups when the window moves/resizes
         # ==========================================================
 
-        self.winfo_toplevel().bind("<Configure>", self._on_window_configure)
+        self.winfo_toplevel().bind(
+            "<Configure>",
+            self._on_window_configure,
+        )
+
+    # ==========================================================
+    # Lazy Loading
+    # ==========================================================
+
+    def _create_utility_frame(self, frame_name):
+        """
+        Create a utility frame only when it is needed.
+
+        Already-created frames are stored in utility_frames
+        and reused on subsequent visits.
+        """
+
+        if frame_name in self.utility_frames:
+            return self.utility_frames[frame_name]
+
+        frame_classes = {
+            "date_time_difference": DateTimeDifferenceFrame,
+            "add_subtract": AddSubtractDaysFrame,
+            "date_format": DateFormatConverterFrame,
+            "agent_workspace": AgentWorkspaceFrame,
+        }
+
+        frame_class = frame_classes.get(frame_name)
+
+        if frame_class is None:
+            return None
+
+        frame = frame_class(self.content_frame)
+
+        self.utility_frames[frame_name] = frame
+
+        return frame
+
+    # ==========================================================
+    # Show Utility Frame
+    # ==========================================================
 
     def show_frame(self, frame_name):
 
-        # Hide all frames
-        self.date_time_difference_frame.grid_forget()
-        self.add_subtract_frame.grid_forget()
-        self.date_format_frame.grid_forget()
-        self.agent_workspace_frame.grid_forget()
+        # ----------------------------------------------------------
+        # Create requested frame only when first needed
+        # ----------------------------------------------------------
 
+        frame = self._create_utility_frame(frame_name)
+
+        if frame is None:
+            return
+
+        # ----------------------------------------------------------
+        # Hide all currently created utility frames
+        # ----------------------------------------------------------
+
+        for utility_frame in self.utility_frames.values():
+
+            utility_frame.grid_forget()
+
+        # ----------------------------------------------------------
         # Reset button colours
+        # ----------------------------------------------------------
+
         buttons = [
             self.date_time_difference_btn,
             self.add_subtract_btn,
@@ -179,68 +266,41 @@ class UtilitiesPage(ctk.CTkFrame):
         ]
 
         for button in buttons:
+
             button.configure(
                 fg_color="transparent",
                 hover_color="#1D4ED8",
                 text_color="gray85",
             )
 
-        if frame_name == "date_time_difference":
+        # ----------------------------------------------------------
+        # Show selected frame
+        # ----------------------------------------------------------
 
-            self.date_time_difference_frame.grid(
-                row=0,
-                column=0,
-                sticky="nsew",
-                padx=20,
-                pady=20,
-            )
+        frame.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+            padx=20,
+            pady=20,
+        )
 
-            self.date_time_difference_btn.configure(
-                fg_color="#2563EB",
-                text_color="white",
-            )
+        # ----------------------------------------------------------
+        # Highlight selected button
+        # ----------------------------------------------------------
 
-        elif frame_name == "add_subtract":
+        selected_buttons = {
+            "date_time_difference": self.date_time_difference_btn,
+            "add_subtract": self.add_subtract_btn,
+            "date_format": self.date_format_btn,
+            "agent_workspace": self.agent_workspace_btn,
+        }
 
-            self.add_subtract_frame.grid(
-                row=0,
-                column=0,
-                sticky="nsew",
-                padx=20,
-                pady=20,
-            )
+        selected_button = selected_buttons.get(frame_name)
 
-            self.add_subtract_btn.configure(
-                fg_color="#2563EB",
-                text_color="white",
-            )
+        if selected_button is not None:
 
-        elif frame_name == "date_format":
-
-            self.date_format_frame.grid(
-                row=0,
-                column=0,
-                sticky="nsew",
-                padx=20,
-                pady=20,
-            )
-
-            self.date_format_btn.configure(
-                fg_color="#2563EB",
-                text_color="white",
-            )
-
-        elif frame_name == "agent_workspace":
-
-            self.agent_workspace_frame.grid(
-                row=0,
-                column=0,
-                sticky="nsew",
-                padx=20,
-                pady=20,
-            )
-
-            self.agent_workspace_btn.configure(
+            selected_button.configure(
                 fg_color="#2563EB",
                 text_color="white",
             )
@@ -255,7 +315,10 @@ class UtilitiesPage(ctk.CTkFrame):
         application window moves or resizes.
         """
 
-        frame = self.date_time_difference_frame
+        frame = self.utility_frames.get("date_time_difference")
+
+        if frame is None:
+            return
 
         frame.start_date.close_popup()
         frame.end_date.close_popup()

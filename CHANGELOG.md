@@ -1,6 +1,6 @@
 Travelogy SmartDesk
 
-Version 1.0 Beta
+Version 1.1
 ----------------
 ✓ Knowledge Centre
 ✓ Live Search
@@ -14,6 +14,18 @@ Version 1.0 Beta
 ✓ Backup System
 ✓ Custom Icon
 ✓ EXE Release
+
+Version 1.1 Release
+
+✓ Database Rebuild Tool
+✓ Database Backup System
+✓ Database Restore System
+✓ Improved Admin Panel
+✓ Improved Database Recovery
+✓ Global Seacrh by keywords
+✓ Keyboard shortcuts
+✓ Faster tab switch
+✓ Better Stability
 
 Known Limitations
 -----------------

@@ -179,6 +179,7 @@ class RemarkRepository:
                 r.updated_at
             FROM remarks r
             INNER JOIN categories c ON r.category_id = c.id
+            WHERE r.usage_count > 0
             ORDER BY r.usage_count DESC, r.title
             LIMIT ?
         """,

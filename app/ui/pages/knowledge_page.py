@@ -2,10 +2,12 @@
 Knowledge Centre page.
 """
 
+from logging import root
+
 import customtkinter as ctk
 
-
 from app.services import KnowledgeService
+from app.utils.background import run_in_background
 
 
 class KnowledgePage(ctk.CTkFrame):
@@ -19,8 +21,14 @@ class KnowledgePage(ctk.CTkFrame):
         self.knowledge_service = KnowledgeService()
         self.selected_remark = None
         self.search_results = []
+
+        # Background loading state
+        self._categories_loading = False
         # Build UI
         self._create_layout()
+
+        # Keyboard shortcuts
+        self.after(200, self._register_shortcuts)
 
         # Load data
         self._load_categories()
@@ -207,11 +215,58 @@ class KnowledgePage(ctk.CTkFrame):
 
     def _load_categories(self):
         """
-        Load categories from SQLite.
+        Load categories from SQLite in the background.
         """
-        print("Loading categories...")
-        categories = self.knowledge_service.get_categories()
-        print(categories)
+
+        if self._categories_loading:
+            return
+
+        self._categories_loading = True
+
+        print("Loading categories in background...")
+
+        run_in_background(
+            self.knowledge_service.get_categories,
+            on_success=self._categories_loaded,
+            on_error=self._categories_load_failed,
+        )
+
+    def _categories_loaded(self, categories):
+        """
+        Handle categories returned by the background worker.
+
+        The background executor callback runs outside the Tkinter
+        main thread, so UI updates are scheduled using after().
+        """
+
+        self.after(
+            0,
+            lambda: self._display_categories(categories),
+        )
+
+    def _categories_load_failed(self, error):
+        """
+        Handle category loading errors.
+        """
+
+        self.after(
+            0,
+            lambda: self._display_categories_error(error),
+        )
+
+    def _display_categories(self, categories):
+        """
+        Update the UI with loaded categories.
+        """
+
+        self._categories_loading = False
+
+        print("Categories loaded:", categories)
+
+        # Remove any existing category buttons.
+        for widget in self.category_list.winfo_children():
+            widget.destroy()
+
         for category in categories:
 
             button = ctk.CTkButton(
@@ -232,46 +287,135 @@ class KnowledgePage(ctk.CTkFrame):
             "Select a category to load its templates.",
         )
 
-    def _load_templates(self, category):
+    def _display_categories_error(self, error):
         """
-        Load templates for the selected category.
+        Display a friendly error if categories cannot be loaded.
         """
 
-        # Remove old buttons
+        self._categories_loading = False
+
+        print("Failed to load categories:", error)
+
+        self.preview.delete("1.0", "end")
+
+        self.preview.insert(
+            "1.0",
+            "Unable to load categories. Please try again.",
+        )
+
+    # ==========================================================
+    # Load Templates
+    # ==========================================================
+
+    def _load_templates(self, category):
+        """
+        Load templates for selected category in background.
+        """
+
         for widget in self.template_list.winfo_children():
             widget.destroy()
 
-        remarks = self.knowledge_service.get_remarks_by_category(category.id)
+        self.preview.delete("1.0", "end")
+        self.preview.insert("1.0", f"Loading templates for {category.name}...")
+
+        run_in_background(
+            lambda: self.knowledge_service.get_remarks_by_category(category.id),
+            on_success=lambda remarks: self.after(
+                0,
+                lambda: self._display_templates(
+                    category,
+                    remarks,
+                ),
+            ),
+            on_error=lambda error: self.after(
+                0,
+                lambda: self._display_template_error(error),
+            ),
+        )
+
+    def _display_templates(self, category, remarks):
+
+        for widget in self.template_list.winfo_children():
+            widget.destroy()
+
+        if not remarks:
+
+            self.preview.delete("1.0", "end")
+            self.preview.insert(
+                "1.0",
+                "No templates found for this category.",
+            )
+
+            return
 
         for remark in remarks:
 
-            btn = ctk.CTkButton(
+            button = ctk.CTkButton(
                 self.template_list,
                 text=remark.title,
                 command=lambda r=remark: self._show_preview(r),
             )
 
-            btn.pack(
+            button.pack(
                 fill="x",
                 pady=3,
             )
 
+        self.preview.delete("1.0", "end")
+
+        self.preview.insert(
+            "1.0",
+            f"{len(remarks)} templates loaded.",
+        )
+
+    def _display_template_error(self, error):
+
+        print("Template loading failed:", error)
+
+        self.preview.delete("1.0", "end")
+
+        self.preview.insert(
+            "1.0",
+            "Failed to load templates.",
+        )
+
+    # ==========================================================
+    # Show Preview
+    # ==========================================================
+
     def _show_preview(self, remark):
         """
-        Display the selected remark.
+        Load preview in background.
         """
 
         self.selected_remark = remark
 
         self.preview.delete("1.0", "end")
 
-        self.preview.insert(
-            "1.0",
-            remark.content,
+        self.preview.insert("1.0", "Loading template...")
+
+        run_in_background(
+            lambda: (remark.content, self.knowledge_service.is_favourite(remark.id)),
+            on_success=lambda result: self.after(
+                0, lambda: self._preview_loaded(remark, result)
+            ),
         )
 
-        # Update Favourite button
-        if self.knowledge_service.is_favourite(remark.id):
+    def _preview_loaded(self, remark, result):
+        """
+        Update preview after background load.
+        """
+
+        content, is_favourite = result
+
+        self.preview.delete("1.0", "end")
+
+        self.preview.insert(
+            "1.0",
+            content,
+        )
+
+        if is_favourite:
             self.favourite_button.configure(text="★ Remove Favourite")
         else:
             self.favourite_button.configure(text="☆ Add Favourite")
@@ -342,8 +486,6 @@ class KnowledgePage(ctk.CTkFrame):
         self.clipboard_append(remark.content)
 
         print("Copied:", remark.title)
-        self.focus()
-        self.search_entry.focus_set()
 
     def _toggle_favourite(self):
         """
@@ -361,3 +503,37 @@ class KnowledgePage(ctk.CTkFrame):
         else:
             self.favourite_button.configure(text="☆ Add Favourite")
             print("Removed from favourites.")
+
+    # ==========================================================
+    # Keyboard Shortcuts
+    # ==========================================================
+    def _register_shortcuts(self):
+
+        root = self.winfo_toplevel()
+
+        root.bind("<Control-f>", self._focus_search_shortcut)
+        root.bind("<Control-c>", self._copy_selected_shortcut)
+        root.bind("<Delete>", self._clear_search_shortcut)
+        # root.bind("<Escape>", self._clear_selection_shortcut)
+
+    def _focus_search_shortcut(self, event=None):
+
+        self.search_entry.focus_set()
+
+        return "break"
+
+    def _clear_search_shortcut(self, event=None):
+
+        self.search_entry.delete(0, "end")
+
+        for widget in self.template_list.winfo_children():
+            widget.destroy()
+
+        self.preview.delete("1.0", "end")
+
+        self.preview.insert(
+            "1.0",
+            "Search cleared.",
+        )
+
+        return "break"

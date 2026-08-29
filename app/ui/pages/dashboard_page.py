@@ -2,14 +2,10 @@
 Dashboard page.
 """
 
-from email import header
-from pathlib import Path
-import sys
-from turtle import title
 from PIL import Image
-
 import customtkinter as ctk
 
+from app.utils.resources import resource_path
 from app.services import KnowledgeService
 
 
@@ -23,17 +19,12 @@ class DashboardPage(ctk.CTkFrame):
         # Services
         self.knowledge_service = KnowledgeService()
 
-        if getattr(sys, "frozen", False):
-            base_path = Path(sys._MEIPASS)
-        else:
-            base_path = Path(__file__).resolve().parents[2]
-
-        logo_path = base_path / "resources" / "images" / "dashboard_logo.png"
+        logo_path = resource_path("images", "dashboard_logo.png")
 
         self.dashboard_logo = ctk.CTkImage(
             light_image=Image.open(logo_path),
             dark_image=Image.open(logo_path),
-            size=(160, 110),
+            size=(140, 130),
         )
 
         # ==========================================================
@@ -47,8 +38,8 @@ class DashboardPage(ctk.CTkFrame):
 
         header.pack(
             fill="x",
-            padx=30,
-            pady=(25, 10),
+            padx=20,
+            pady=(8, 8),
         )
 
         # Left side
@@ -161,20 +152,6 @@ class DashboardPage(ctk.CTkFrame):
             sticky="ew",
         )
 
-        self.clipboard_card = self._create_stat_card(
-            stats_frame,
-            "Clipboard",
-        )
-
-        self.clipboard_card.grid(
-            row=2,
-            column=0,
-            columnspan=2,
-            padx=10,
-            pady=10,
-            sticky="ew",
-        )
-
         # ==========================================================
         # Frequently Used Templates
         # ==========================================================
@@ -229,7 +206,7 @@ class DashboardPage(ctk.CTkFrame):
 
         self.version_label = ctk.CTkLabel(
             footer,
-            text="Travelogy SmartDesk v1.0",
+            text="Travelogy SmartDesk v1.1",
             font=("Segoe UI", 11),
             text_color="gray60",
         )
@@ -345,10 +322,6 @@ class DashboardPage(ctk.CTkFrame):
 
         self.recent_card.value_label.configure(
             text=str(self.knowledge_service.get_total_recent())
-        )
-
-        self.clipboard_card.value_label.configure(
-            text=str(self.knowledge_service.get_total_clipboard_history())
         )
 
     # ==========================================================

@@ -17,11 +17,11 @@ VSVersionInfo(
           [
             StringStruct("CompanyName", "Travelogy Online Pvt. Ltd."),
             StringStruct("FileDescription", "Travelogy SmartDesk Desktop Application"),
-            StringStruct("FileVersion", "1.0 Beta"),
+            StringStruct("FileVersion", "1.1"),
             StringStruct("InternalName", "TravelogySmartDesk"),
             StringStruct("OriginalFilename", "TravelogySmartDesk.exe"),
             StringStruct("ProductName", "Travelogy SmartDesk"),
-            StringStruct("ProductVersion", "1.0 Beta"),
+            StringStruct("ProductVersion", "1.1"),
             StringStruct("LegalCopyright", "© 2026 Travelogy Online Pvt. Ltd.")
           ]
         )

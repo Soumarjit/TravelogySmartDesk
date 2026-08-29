@@ -1,6 +1,7 @@
 from copy import error
 
 import customtkinter as ctk
+from tkinter import messagebox
 from app.services.backup_service import BackupService
 from app.ui.widgets.message_bar import MessageBar
 
@@ -94,11 +95,10 @@ class SettingsPage(ctk.CTkFrame):
         # ----------------------------------------------------------
 
         application_info = [
-            ("Version", "v1.0.0"),
-            ("Build", "Beta"),
+            ("Version", "v1.1"),
+            ("Build", "Release"),
             ("Database", "SQLite"),
             ("Theme", "Dark"),
-            ("Framework", "CustomTkinter"),
         ]
 
         for label, value in application_info:
@@ -182,26 +182,16 @@ class SettingsPage(ctk.CTkFrame):
         # Restore Button
         # ----------------------------------------------------------
 
-        restore_button = ctk.CTkButton(
+        self.restore_button = ctk.CTkButton(
             self.data_card,
             text="📥 Restore Database",
             height=38,
-            state="disabled",
+            command=self.restore_database,
         )
 
-        restore_button.pack(
+        self.restore_button.pack(
             padx=20,
             fill="x",
-        )
-
-        restore_note = ctk.CTkLabel(
-            self.data_card,
-            text="Available Soon",
-            font=("Segoe UI", 12),
-        )
-
-        restore_note.pack(
-            pady=(8, 0),
         )
         # ==========================================================
         # About Card
@@ -240,7 +230,7 @@ class SettingsPage(ctk.CTkFrame):
 
         about_info = [
             ("Company", "Travelogy Online Pvt. Ltd."),
-            ("Developer", "Soumarjit Gogoi"),
+            ("Developer", "Soumarjit"),
             ("Python", "3.14"),
             ("Platform", "Windows Desktop"),
             ("Status", "✅ Database Connected"),
@@ -286,7 +276,7 @@ class SettingsPage(ctk.CTkFrame):
 
         footer = ctk.CTkLabel(
             self,
-            text="© 2026 Travelogy SmartDesk v1.0 Beta",
+            text="© 2026 Travelogy SmartDesk v1.1",
             font=("Segoe UI", 12),
         )
 
@@ -318,3 +308,31 @@ class SettingsPage(ctk.CTkFrame):
 
             # Restore normal cursor
             self.configure(cursor="")
+
+    def restore_database(self):
+        """
+        Restores database from backup.
+        """
+
+        answer = messagebox.askyesno(
+            "Restore Database", "Current database will be replaced.\n\nContinue?"
+        )
+
+        if not answer:
+            return
+
+        try:
+
+            restored = self.backup_service.restore_backup()
+
+            if restored:
+
+                self.message_bar.success(
+                    "Database restored successfully. Please restart Travelogy SmartDesk."
+                )
+
+        except Exception as error:
+
+            self.message_bar.error("Failed to restore database.")
+
+            print(error)

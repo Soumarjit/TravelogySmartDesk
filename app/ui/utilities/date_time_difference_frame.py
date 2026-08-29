@@ -213,7 +213,7 @@ class DateTimeDifferenceFrame(ScrollableUtilityFrame):
 
         self.result_section.pack(
             fill="x",
-            pady=(10, 20),
+            pady=(0, 0),
         )
         # ==========================================================
         # Result Section

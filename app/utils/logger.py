@@ -5,9 +5,16 @@ Logging configuration for Travelogy SmartDesk.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
-LOG_DIR = Path("logs")
+# Store logs in AppData instead of Program Files
+APP_DATA = Path(os.getenv("APPDATA")) / "TravelogySmartDesk"
+APP_DATA.mkdir(parents=True, exist_ok=True)
+
+LOG_DIR = APP_DATA / "logs"
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
 LOG_FILE = LOG_DIR / "smartdesk.log"
 
 # Global logger object
@@ -18,8 +25,6 @@ def configure_logger() -> None:
     """
     Configure application logging.
     """
-
-    LOG_DIR.mkdir(exist_ok=True)
 
     logging.basicConfig(
         level=logging.INFO,

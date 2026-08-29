@@ -4,63 +4,95 @@ Category repository.
 
 import sqlite3
 
-from app.database.database_manager import DatabaseManager
+from app.database.schema import DATABASE_PATH
 from app.models import Category
 
 
 class CategoryRepository:
     """
     Handles category database operations.
+
+    Each operation creates its own SQLite connection so the
+    repository can safely be used by background worker threads.
     """
 
     def __init__(self):
-        self.connection = DatabaseManager().connection
+        self.db_path = DATABASE_PATH
+
+    def _connect(self):
+        """
+        Create a new SQLite connection for the current operation.
+        """
+
+        conn = sqlite3.connect(
+            self.db_path,
+            timeout=5,
+        )
+
+        conn.row_factory = sqlite3.Row
+
+        return conn
+
+    # ==========================================================
+    # Fetch Methods
+    # ==========================================================
 
     def get_all(self) -> list[Category]:
         """
         Returns all categories.
         """
 
-        cursor = self.connection.cursor()
+        conn = self._connect()
 
-        cursor.execute("""
-            SELECT id, name
-            FROM categories
-            ORDER BY name;
-        """)
+        try:
+            rows = conn.execute("""
+                SELECT
+                    id,
+                    name
+                FROM categories
+                ORDER BY name;
+                """).fetchall()
 
-        rows = cursor.fetchall()
+            return [
+                Category(
+                    id=row["id"],
+                    name=row["name"],
+                )
+                for row in rows
+            ]
 
-        return [
-            Category(
+        finally:
+            conn.close()
+
+    def get_by_id(self, category_id: int):
+        """
+        Returns a category by ID.
+        """
+
+        conn = self._connect()
+
+        try:
+            row = conn.execute(
+                """
+                SELECT
+                    id,
+                    name
+                FROM categories
+                WHERE id = ?;
+                """,
+                (category_id,),
+            ).fetchone()
+
+            if row is None:
+                return None
+
+            return Category(
                 id=row["id"],
                 name=row["name"],
             )
-            for row in rows
-        ]
 
-    def get_by_id(self, category_id: int):
-
-        cursor = self.connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT id, name
-            FROM categories
-            WHERE id = ?;
-            """,
-            (category_id,),
-        )
-
-        row = cursor.fetchone()
-
-        if row is None:
-            return None
-
-        return Category(
-            id=row["id"],
-            name=row["name"],
-        )
+        finally:
+            conn.close()
 
     # ==========================================================
     # Statistics
@@ -71,11 +103,13 @@ class CategoryRepository:
         Returns total number of categories.
         """
 
-        cursor = self.connection.cursor()
+        conn = self._connect()
 
-        cursor.execute("""
-            SELECT COUNT(*)
-            FROM categories;
-        """)
+        try:
+            return conn.execute("""
+                SELECT COUNT(*)
+                FROM categories;
+                """).fetchone()[0]
 
-        return cursor.fetchone()[0]
+        finally:
+            conn.close()
