@@ -31,16 +31,19 @@ class RemarkRepository:
 
         rows = conn.execute("""
             SELECT
-                id,
-                category_id,
-                title,
-                content,
-                keywords,
-                usage_count,
-                created_at,
-                updated_at
-            FROM remarks
-            ORDER BY title
+                r.id,
+                r.category_id,
+                c.name AS category_name,
+                r.title,
+                r.content,
+                r.keywords,
+                r.usage_count,
+                r.created_at,
+                r.updated_at
+            FROM remarks r
+            LEFT JOIN categories c
+                ON r.category_id = c.id
+            ORDER BY r.title
         """).fetchall()
 
         conn.close()
@@ -54,17 +57,20 @@ class RemarkRepository:
         row = conn.execute(
             """
             SELECT
-                id,
-                category_id,
-                title,
-                content,
-                keywords,
-                usage_count,
-                created_at,
-                updated_at
-            FROM remarks
-            WHERE id=?
-        """,
+                r.id,
+                r.category_id,
+                c.name AS category_name,
+                r.title,
+                r.content,
+                r.keywords,
+                r.usage_count,
+                r.created_at,
+                r.updated_at
+            FROM remarks r
+            LEFT JOIN categories c
+                ON r.category_id = c.id
+            WHERE r.id=?
+            """,
             (remark_id,),
         ).fetchone()
 
@@ -82,18 +88,21 @@ class RemarkRepository:
         rows = conn.execute(
             """
             SELECT
-                id,
-                category_id,
-                title,
-                content,
-                keywords,
-                usage_count,
-                created_at,
-                updated_at
-            FROM remarks
-            WHERE category_id=?
-            ORDER BY title
-        """,
+                r.id,
+                r.category_id,
+                c.name AS category_name,
+                r.title,
+                r.content,
+                r.keywords,
+                r.usage_count,
+                r.created_at,
+                r.updated_at
+            FROM remarks r
+            LEFT JOIN categories c
+                ON r.category_id = c.id
+            WHERE r.category_id=?
+            ORDER BY r.title
+            """,
             (category_id,),
         ).fetchall()
 
@@ -114,28 +123,173 @@ class RemarkRepository:
         rows = conn.execute(
             """
             SELECT
-                id,
-                category_id,
-                title,
-                content,
-                keywords,
-                usage_count,
-                created_at,
-                updated_at
-            FROM remarks
+                r.id,
+                r.category_id,
+                c.name AS category_name,
+                r.title,
+                r.content,
+                r.keywords,
+                r.usage_count,
+                r.created_at,
+                r.updated_at
+            FROM remarks r
+            LEFT JOIN categories c
+                ON r.category_id = c.id
             WHERE
-                title LIKE ?
-                OR keywords LIKE ?
-                OR content LIKE ?
+                r.title LIKE ?
+                OR r.keywords LIKE ?
+                OR r.content LIKE ?
             ORDER BY
-                title
-        """,
+                r.title
+            """,
             (pattern, pattern, pattern),
         ).fetchall()
 
         conn.close()
 
         return [Remark.from_row(tuple(row)) for row in rows]
+
+    # ==========================================================
+    # Create
+    # ==========================================================
+
+    def create(self, category_id, title, content, keywords=""):
+        """
+        Create a new remark.
+        """
+
+        conn = self._connect()
+
+        cursor = conn.execute(
+            """
+            INSERT INTO remarks (
+                category_id,
+                title,
+                content,
+                keywords
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                category_id,
+                title,
+                content,
+                keywords,
+            ),
+        )
+
+        conn.commit()
+
+        remark_id = cursor.lastrowid
+
+        conn.close()
+
+        return self.get_by_id(remark_id)
+
+    # ==========================================================
+    # Update
+    # ==========================================================
+
+    def update(
+        self,
+        remark_id,
+        category_id,
+        title,
+        content,
+        keywords="",
+    ):
+        """
+        Update an existing remark.
+        """
+
+        conn = self._connect()
+
+        conn.execute(
+            """
+            UPDATE remarks
+            SET
+                category_id = ?,
+                title = ?,
+                content = ?,
+                keywords = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (
+                category_id,
+                title,
+                content,
+                keywords,
+                remark_id,
+            ),
+        )
+
+        conn.commit()
+        conn.close()
+
+        return self.get_by_id(remark_id)
+
+    # ==========================================================
+    # Delete
+    # ==========================================================
+
+    def delete(self, remark_id):
+        """
+        Delete a remark and its dependent local records.
+        """
+
+        conn = self._connect()
+
+        try:
+            # Verify that the remark exists.
+            row = conn.execute(
+                """
+                SELECT id
+                FROM remarks
+                WHERE id = ?
+                """,
+                (remark_id,),
+            ).fetchone()
+
+            if row is None:
+                return False
+
+            # Remove dependent records before deleting the remark.
+            conn.execute(
+                "DELETE FROM favourites WHERE remark_id = ?",
+                (remark_id,),
+            )
+
+            conn.execute(
+                "DELETE FROM recent WHERE remark_id = ?",
+                (remark_id,),
+            )
+
+            conn.execute(
+                "DELETE FROM clipboard_history WHERE remark_id = ?",
+                (remark_id,),
+            )
+
+            conn.execute(
+                "DELETE FROM pinned_templates WHERE remark_id = ?",
+                (remark_id,),
+            )
+
+            # Delete the remark itself.
+            conn.execute(
+                "DELETE FROM remarks WHERE id = ?",
+                (remark_id,),
+            )
+
+            conn.commit()
+            return True
+
+        except Exception:
+            conn.rollback()
+            raise
+
+        finally:
+            conn.close()
 
     # ==========================================================
     # Usage Count

@@ -49,6 +49,64 @@ class KnowledgeService:
         return self.remark_repository.get_by_id(remark_id)
 
     # ==========================================================
+    # Remark Management
+    # ==========================================================
+
+    def create_remark(
+        self,
+        category_id,
+        title,
+        content,
+        keywords="",
+    ):
+        """
+        Creates a new knowledge base remark.
+        """
+
+        return self.remark_repository.create(
+            category_id=category_id,
+            title=title,
+            content=content,
+            keywords=keywords,
+        )
+
+    def update_remark(
+        self,
+        remark_id,
+        category_id,
+        title,
+        content,
+        keywords="",
+    ):
+        """
+        Updates an existing knowledge base remark.
+        """
+
+        return self.remark_repository.update(
+            remark_id=remark_id,
+            category_id=category_id,
+            title=title,
+            content=content,
+            keywords=keywords,
+        )
+
+    # ==========================================================
+    # Delete Remark
+    # ==========================================================
+
+    def delete_remark(self, remark_id):
+        """
+        Deletes a knowledge base remark.
+
+        Returns:
+            bool: True if deleted, False if not found.
+        """
+
+        return self.remark_repository.delete(
+            remark_id=remark_id,
+        )
+
+    # ==========================================================
     # Search
     # ==========================================================
 

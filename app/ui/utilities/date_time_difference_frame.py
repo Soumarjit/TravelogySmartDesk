@@ -229,6 +229,25 @@ class DateTimeDifferenceFrame(ScrollableUtilityFrame):
             pady=(30, 15),
         )
 
+        # Human-readable summary, followed by exact elapsed-time metrics.
+        self.interval_label = ctk.CTkLabel(
+            self.result_section,
+            text="Select a start and end date/time, then calculate.",
+            font=("Segoe UI", 13),
+            wraplength=900,
+            justify="left",
+        )
+        self.interval_label.pack(fill="x", padx=35, pady=(0, 8))
+
+        self.duration_label = ctk.CTkLabel(
+            self.result_section,
+            text="",
+            font=("Segoe UI", 16, "bold"),
+            wraplength=900,
+            justify="left",
+        )
+        self.duration_label.pack(fill="x", padx=35, pady=(0, 15))
+
         self.result_frame = ctk.CTkFrame(
             self.result_section,
             fg_color="transparent",
@@ -237,36 +256,32 @@ class DateTimeDifferenceFrame(ScrollableUtilityFrame):
 
         self.days_card = ResultCard(
             self.result_frame,
-            title="Days",
-            value=0,
+            title="Days (decimal)",
+            value="0",
         )
-
         self.hours_card = ResultCard(
             self.result_frame,
-            title="Hours",
-            value=0,
+            title="Total Hours",
+            value="0",
         )
-
         self.minutes_card = ResultCard(
             self.result_frame,
-            title="Minutes",
-            value=0,
+            title="Total Minutes",
+            value="0",
+        )
+        self.seconds_card = ResultCard(
+            self.result_frame,
+            title="Total Seconds",
+            value="0",
         )
 
-        self.days_card.pack(
-            side="left",
-            padx=10,
-        )
-
-        self.hours_card.pack(
-            side="left",
-            padx=10,
-        )
-
-        self.minutes_card.pack(
-            side="left",
-            padx=10,
-        )
+        for card in (
+            self.days_card,
+            self.hours_card,
+            self.minutes_card,
+            self.seconds_card,
+        ):
+            card.pack(side="left", padx=8)
 
     def calculate_difference(self):
         """
@@ -322,26 +337,45 @@ class DateTimeDifferenceFrame(ScrollableUtilityFrame):
         difference = end_datetime - start_datetime
 
         # --------------------------------------------------
-        # Extract Days / Hours / Minutes
+        # Calculate all metrics from one elapsed-time value.
         # --------------------------------------------------
 
         total_seconds = int(difference.total_seconds())
+        total_minutes = total_seconds // 60
+        total_hours = total_seconds / 3600
+        decimal_days = total_seconds / 86400
 
-        days = total_seconds // 86400
-        remaining = total_seconds % 86400
+        days, remaining_seconds = divmod(total_seconds, 86400)
+        hours, remaining_seconds = divmod(remaining_seconds, 3600)
+        minutes, seconds = divmod(remaining_seconds, 60)
 
-        hours = remaining // 3600
-        remaining %= 3600
+        # Show every unit, including zero values, for an unambiguous result.
+        duration_parts = []
+        for value, singular in (
+            (days, "day"),
+            (hours, "hour"),
+            (minutes, "minute"),
+            (seconds, "second"),
+        ):
+            unit = singular if value == 1 else f"{singular}s"
+            duration_parts.append(f"{value:,} {unit}")
 
-        minutes = remaining // 60
+        readable_duration = ", ".join(duration_parts[:-1])
+        readable_duration += f", and {duration_parts[-1]}"
 
-        # --------------------------------------------------
-        # Update Result Cards
-        # --------------------------------------------------
+        start_text = start_datetime.strftime("%b. %d, %Y, %I:%M:%S %p")
+        end_text = end_datetime.strftime("%b. %d, %Y, %I:%M:%S %p")
+        self.interval_label.configure(
+            text=f"The time between {start_text} and {end_text} is:"
+        )
+        self.duration_label.configure(text=readable_duration)
 
-        self.days_card.set_value(days)
-        self.hours_card.set_value(hours)
-        self.minutes_card.set_value(minutes)
+        # Show decimal days and total elapsed units, not only remainders.
+        self.days_card.set_value(f"{decimal_days:,.3f}")
+        self.hours_card.set_value(f"{total_hours:,.2f}".rstrip("0").rstrip("."))
+        self.minutes_card.set_value(f"{total_minutes:,}")
+        self.seconds_card.set_value(f"{total_seconds:,}")
+
         self.message.success("Difference calculated successfully.")
 
         # --------------------------------------------------
@@ -352,5 +386,9 @@ class DateTimeDifferenceFrame(ScrollableUtilityFrame):
         print("Start :", start_datetime)
         print("End   :", end_datetime)
         print("Diff  :", difference)
-        print(f"Days={days} Hours={hours} Minutes={minutes}")
+        print(
+            f"Duration={readable_duration}; decimal_days={decimal_days:.3f}; "
+            f"total_hours={total_hours:g}; total_minutes={total_minutes}; "
+            f"total_seconds={total_seconds}"
+        )
         print("--------------------------------")

@@ -1,9 +1,8 @@
-from copy import error
-
 import customtkinter as ctk
 from tkinter import messagebox
 from app.services.backup_service import BackupService
 from app.ui.widgets.message_bar import MessageBar
+from app.config.app_info import APP_NAME, APP_VERSION, APP_BUILD
 
 
 class SettingsPage(ctk.CTkFrame):
@@ -95,8 +94,8 @@ class SettingsPage(ctk.CTkFrame):
         # ----------------------------------------------------------
 
         application_info = [
-            ("Version", "v1.1"),
-            ("Build", "Release"),
+            ("Version", f"v{APP_VERSION}"),
+            ("Build", APP_BUILD),
             ("Database", "SQLite"),
             ("Theme", "Dark"),
         ]
@@ -233,7 +232,7 @@ class SettingsPage(ctk.CTkFrame):
             ("Developer", "Soumarjit"),
             ("Python", "3.14"),
             ("Platform", "Windows Desktop"),
-            ("Status", "✅ Database Connected"),
+            ("Status", self.backup_service.get_database_health()[1]),
         ]
 
         for label, value in about_info:
@@ -276,7 +275,7 @@ class SettingsPage(ctk.CTkFrame):
 
         footer = ctk.CTkLabel(
             self,
-            text="© 2026 Travelogy SmartDesk v1.1",
+            text=f"© 2026 {APP_NAME} v{APP_VERSION}",
             font=("Segoe UI", 12),
         )
 

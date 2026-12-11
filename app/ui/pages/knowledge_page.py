@@ -2,12 +2,13 @@
 Knowledge Centre page.
 """
 
-from logging import root
-
 import customtkinter as ctk
 
+from app.models.remark import Remark
 from app.services import KnowledgeService
 from app.utils.background import run_in_background
+from app.services.cloud_sync_service import CloudSyncService, CloudSyncError
+from app.services.cloud_api_client import CloudApiError
 
 
 class KnowledgePage(ctk.CTkFrame):
@@ -21,6 +22,18 @@ class KnowledgePage(ctk.CTkFrame):
         self.knowledge_service = KnowledgeService()
         self.selected_remark = None
         self.search_results = []
+
+        # Track the selected category and template.
+        self.selected_category_id = None
+        self.category_buttons = {}
+        self.template_buttons = {}
+
+        # Knowledge-page-only button colours.
+        self._selected_color = "#9AF764"
+        self._unselected_color = "#2474A9"
+        self._hover_color = "#1D5F8A"
+        self._selected_text_color = "#172116"
+        self._unselected_text_color = "#FFFFFF"
 
         # Background loading state
         self._categories_loading = False
@@ -209,13 +222,47 @@ class KnowledgePage(ctk.CTkFrame):
             padx=(5, 0),
         )
 
+    def _refresh_cloud_then_get_categories(self):
+        """
+        Refresh shared cloud data and return only cloud-managed categories.
+
+        If cloud access fails, use the previously cached cloud mappings.
+        Local-only SQLite categories remain preserved but are not displayed.
+        """
+
+        cloud_sync_service = CloudSyncService()
+
+        try:
+            result = cloud_sync_service.refresh_snapshot()
+
+            print(
+                "Cloud synchronization successful:",
+                f"Version {result['version']},",
+                f"{result['categories']} categories,",
+                f"{result['remarks']} remarks",
+            )
+
+        except (CloudApiError, CloudSyncError) as error:
+            print(
+                "Cloud synchronization unavailable. " "Using cached cloud mappings:",
+                error,
+            )
+
+        managed_category_ids = cloud_sync_service.get_cloud_managed_category_ids()
+
+        return [
+            category
+            for category in self.knowledge_service.get_categories()
+            if category.id in managed_category_ids
+        ]
+
     # ==========================================================
     # Load Categories
     # ==========================================================
 
     def _load_categories(self):
         """
-        Load categories from SQLite in the background.
+        Refresh shared cloud data and load categories in the background.
         """
 
         if self._categories_loading:
@@ -223,10 +270,10 @@ class KnowledgePage(ctk.CTkFrame):
 
         self._categories_loading = True
 
-        print("Loading categories in background...")
+        print("Refreshing shared data and loading categories...")
 
         run_in_background(
-            self.knowledge_service.get_categories,
+            self._refresh_cloud_then_get_categories,
             on_success=self._categories_loaded,
             on_error=self._categories_load_failed,
         )
@@ -267,11 +314,18 @@ class KnowledgePage(ctk.CTkFrame):
         for widget in self.category_list.winfo_children():
             widget.destroy()
 
+        # Reset category button references whenever the list is rebuilt.
+        self.category_buttons.clear()
+        self.selected_category_id = None
+
         for category in categories:
 
             button = ctk.CTkButton(
                 self.category_list,
                 text=category.name,
+                fg_color=self._unselected_color,
+                hover_color=self._hover_color,
+                text_color=self._unselected_text_color,
                 command=lambda c=category: self._load_templates(c),
             )
 
@@ -279,6 +333,8 @@ class KnowledgePage(ctk.CTkFrame):
                 fill="x",
                 pady=3,
             )
+            # Keep the button reference so its selected state can be updated.
+            self.category_buttons[category.id] = button
 
         self.preview.delete("1.0", "end")
 
@@ -303,29 +359,85 @@ class KnowledgePage(ctk.CTkFrame):
             "Unable to load categories. Please try again.",
         )
 
+    def _update_category_selection(self, selected_id):
+        """Highlight only the currently selected category."""
+
+        self.selected_category_id = selected_id
+
+        for category_id, button in self.category_buttons.items():
+            is_selected = category_id == selected_id
+
+            button.configure(
+                fg_color=(
+                    self._selected_color if is_selected else self._unselected_color
+                ),
+                hover_color=self._hover_color,
+                text_color=(
+                    self._selected_text_color
+                    if is_selected
+                    else self._unselected_text_color
+                ),
+            )
+
+    def _update_template_selection(self, selected_id):
+        """Highlight only the currently selected template."""
+
+        for template_id, button in self.template_buttons.items():
+            is_selected = template_id == selected_id
+
+            button.configure(
+                fg_color=(
+                    self._selected_color if is_selected else self._unselected_color
+                ),
+                hover_color=self._hover_color,
+                text_color=(
+                    self._selected_text_color
+                    if is_selected
+                    else self._unselected_text_color
+                ),
+            )
+
     # ==========================================================
     # Load Templates
     # ==========================================================
 
     def _load_templates(self, category):
         """
-        Load templates for selected category in background.
+        Load only cloud-managed templates for the selected category.
         """
 
+        self._update_category_selection(category.id)
+
+        self.selected_remark = None
+        self.template_buttons.clear()
+
+        # Clear previously displayed templates.
         for widget in self.template_list.winfo_children():
             widget.destroy()
 
         self.preview.delete("1.0", "end")
-        self.preview.insert("1.0", f"Loading templates for {category.name}...")
+        self.preview.insert(
+            "1.0",
+            f"Loading templates for {category.name}...",
+        )
+
+        # Run database and mapping queries in the background.
+        def load_managed_templates():
+            managed_remark_ids = CloudSyncService().get_cloud_managed_remark_ids()
+
+            category_remarks = self.knowledge_service.get_remarks_by_category(
+                category.id
+            )
+
+            return [
+                remark for remark in category_remarks if remark.id in managed_remark_ids
+            ]
 
         run_in_background(
-            lambda: self.knowledge_service.get_remarks_by_category(category.id),
+            load_managed_templates,
             on_success=lambda remarks: self.after(
                 0,
-                lambda: self._display_templates(
-                    category,
-                    remarks,
-                ),
+                lambda: self._display_templates(category, remarks),
             ),
             on_error=lambda error: self.after(
                 0,
@@ -348,11 +460,16 @@ class KnowledgePage(ctk.CTkFrame):
 
             return
 
+        self.template_buttons.clear()
+
         for remark in remarks:
 
             button = ctk.CTkButton(
                 self.template_list,
                 text=remark.title,
+                fg_color=self._unselected_color,
+                hover_color=self._hover_color,
+                text_color=self._unselected_text_color,
                 command=lambda r=remark: self._show_preview(r),
             )
 
@@ -360,6 +477,9 @@ class KnowledgePage(ctk.CTkFrame):
                 fill="x",
                 pady=3,
             )
+
+            # Map the template ID to its button for selection highlighting.
+            self.template_buttons[remark.id] = button
 
         self.preview.delete("1.0", "end")
 
@@ -389,6 +509,7 @@ class KnowledgePage(ctk.CTkFrame):
         """
 
         self.selected_remark = remark
+        self._update_template_selection(remark.id)
 
         self.preview.delete("1.0", "end")
 
@@ -429,6 +550,7 @@ class KnowledgePage(ctk.CTkFrame):
 
         for widget in self.template_list.winfo_children():
             widget.destroy()
+        self.template_buttons.clear()
 
         if not query:
             return
@@ -440,6 +562,9 @@ class KnowledgePage(ctk.CTkFrame):
             button = ctk.CTkButton(
                 self.template_list,
                 text=remark.title,
+                fg_color=self._unselected_color,
+                hover_color=self._hover_color,
+                text_color=self._unselected_text_color,
                 command=lambda r=remark: self._show_preview(r),
             )
 
@@ -447,6 +572,7 @@ class KnowledgePage(ctk.CTkFrame):
                 fill="x",
                 pady=3,
             )
+            self.template_buttons[remark.id] = button
 
     def _open_first_search_result(self, event=None):
         """
@@ -528,6 +654,8 @@ class KnowledgePage(ctk.CTkFrame):
 
         for widget in self.template_list.winfo_children():
             widget.destroy()
+
+        self.template_buttons.clear()
 
         self.preview.delete("1.0", "end")
 

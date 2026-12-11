@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(2, 0, 0, 0),
+    prodvers=(2, 0, 0, 0),
     mask=0x3F,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
           [
             StringStruct("CompanyName", "Travelogy Online Pvt. Ltd."),
             StringStruct("FileDescription", "Travelogy SmartDesk Desktop Application"),
-            StringStruct("FileVersion", "1.1"),
+            StringStruct("FileVersion", "2.0"),
             StringStruct("InternalName", "TravelogySmartDesk"),
             StringStruct("OriginalFilename", "TravelogySmartDesk.exe"),
             StringStruct("ProductName", "Travelogy SmartDesk"),
-            StringStruct("ProductVersion", "1.1"),
-            StringStruct("LegalCopyright", "© 2026 Travelogy Online Pvt. Ltd.")
+            StringStruct("ProductVersion", "2.0"),
+            StringStruct("LegalCopyright", "Copyright 2026 Travelogy Online Pvt. Ltd.")
           ]
         )
       ]

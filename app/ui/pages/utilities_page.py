@@ -5,7 +5,6 @@ from app.ui.utilities.date_time_difference_frame import (
 )
 from app.ui.utilities.add_subtract_days_frame import AddSubtractDaysFrame
 from app.ui.utilities.date_format_converter_frame import DateFormatConverterFrame
-from app.ui.utilities.agent_workspace_frame import AgentWorkspaceFrame
 
 
 class UtilitiesPage(ctk.CTkFrame):
@@ -119,13 +118,6 @@ class UtilitiesPage(ctk.CTkFrame):
             **button_style,
         )
 
-        self.agent_workspace_btn = ctk.CTkButton(
-            self.navigation_frame,
-            text="📋  Agent Workspace",
-            command=lambda: self.show_frame("agent_workspace"),
-            **button_style,
-        )
-
         self.date_time_difference_btn.pack(
             fill="x",
             padx=20,
@@ -139,12 +131,6 @@ class UtilitiesPage(ctk.CTkFrame):
         )
 
         self.date_format_btn.pack(
-            fill="x",
-            padx=20,
-            pady=10,
-        )
-
-        self.agent_workspace_btn.pack(
             fill="x",
             padx=20,
             pady=10,
@@ -217,7 +203,6 @@ class UtilitiesPage(ctk.CTkFrame):
             "date_time_difference": DateTimeDifferenceFrame,
             "add_subtract": AddSubtractDaysFrame,
             "date_format": DateFormatConverterFrame,
-            "agent_workspace": AgentWorkspaceFrame,
         }
 
         frame_class = frame_classes.get(frame_name)
@@ -262,7 +247,6 @@ class UtilitiesPage(ctk.CTkFrame):
             self.date_time_difference_btn,
             self.add_subtract_btn,
             self.date_format_btn,
-            self.agent_workspace_btn,
         ]
 
         for button in buttons:
@@ -293,7 +277,6 @@ class UtilitiesPage(ctk.CTkFrame):
             "date_time_difference": self.date_time_difference_btn,
             "add_subtract": self.add_subtract_btn,
             "date_format": self.date_format_btn,
-            "agent_workspace": self.agent_workspace_btn,
         }
 
         selected_button = selected_buttons.get(frame_name)

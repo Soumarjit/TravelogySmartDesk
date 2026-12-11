@@ -7,6 +7,8 @@ import customtkinter as ctk
 
 from app.utils.resources import resource_path
 from app.services import KnowledgeService
+from app.services.change_log_service import ChangeLogService
+from app.config.app_info import APP_NAME, APP_VERSION, APP_BUILD
 
 
 class DashboardPage(ctk.CTkFrame):
@@ -18,6 +20,7 @@ class DashboardPage(ctk.CTkFrame):
         super().__init__(parent)
         # Services
         self.knowledge_service = KnowledgeService()
+        self.change_log_service = ChangeLogService()
 
         logo_path = resource_path("images", "dashboard_logo.png")
 
@@ -153,36 +156,48 @@ class DashboardPage(ctk.CTkFrame):
         )
 
         # ==========================================================
-        # Frequently Used Templates
+        # Recent Changes (read-only audit feed)
         # ==========================================================
 
-        self.frequent_frame = ctk.CTkFrame(self)
+        self.recent_changes_frame = ctk.CTkFrame(self)
 
-        self.frequent_frame.pack(
+        self.recent_changes_frame.pack(
             fill="both",
             expand=True,
             padx=30,
             pady=(10, 15),
         )
 
-        frequent_title = ctk.CTkLabel(
-            self.frequent_frame,
-            text="Frequently Used Templates",
-            font=("Segoe UI", 18, "bold"),
+        changes_header = ctk.CTkFrame(
+            self.recent_changes_frame,
+            fg_color="transparent",
         )
-
-        frequent_title.pack(
-            anchor="w",
+        changes_header.pack(
+            fill="x",
             padx=20,
             pady=(15, 10),
         )
 
-        self.frequent_list = ctk.CTkScrollableFrame(
-            self.frequent_frame,
+        changes_title = ctk.CTkLabel(
+            changes_header,
+            text="Recent Changes",
+            font=("Segoe UI", 18, "bold"),
+        )
+        changes_title.pack(side="left", anchor="w")
+
+        refresh_button = ctk.CTkButton(
+            changes_header,
+            text="Refresh",
+            width=90,
+            command=self.load_recent_changes,
+        )
+        refresh_button.pack(side="right")
+
+        self.recent_changes_list = ctk.CTkScrollableFrame(
+            self.recent_changes_frame,
             fg_color="transparent",
         )
-
-        self.frequent_list.pack(
+        self.recent_changes_list.pack(
             fill="both",
             expand=True,
             padx=15,
@@ -206,7 +221,7 @@ class DashboardPage(ctk.CTkFrame):
 
         self.version_label = ctk.CTkLabel(
             footer,
-            text="Travelogy SmartDesk v1.1",
+            text=f"{APP_NAME} v{APP_VERSION}",
             font=("Segoe UI", 11),
             text_color="gray60",
         )
@@ -227,7 +242,7 @@ class DashboardPage(ctk.CTkFrame):
         """
 
         self.load_statistics()
-        self.load_frequently_used()
+        self.load_recent_changes()
 
     # ==========================================================
     # Card Factory
@@ -325,128 +340,135 @@ class DashboardPage(ctk.CTkFrame):
         )
 
     # ==========================================================
-    # Frequently Used
+    # Recent Changes
     # ==========================================================
 
-    def load_frequently_used(self):
-        """
-        Load top frequently used templates.
-        """
+    def load_recent_changes(self):
+        """Load the latest five audit entries for read-only dashboard viewing."""
+        self._clear_recent_changes()
 
-        self._clear_frequent_list()
-
-        remarks = self.knowledge_service.get_frequently_used()
-
-        if not remarks:
-
-            empty = ctk.CTkLabel(
-                self.frequent_list,
-                text="No frequently used templates yet.",
-                font=("Segoe UI", 14),
-                text_color="gray60",
-            )
-
-            empty.pack(
-                pady=20,
-            )
-
+        try:
+            changes = self.change_log_service.get_recent_changes(limit=10)
+        except Exception:
+            # Keep the dashboard usable if audit history cannot be read.
+            self._show_changes_message("Recent changes are temporarily unavailable.")
             return
 
-        for index, remark in enumerate(remarks[:5], start=1):
+        if not changes:
+            self._show_changes_message("No administrative changes recorded yet.")
+            return
 
-            self._create_template_item(
-                index,
-                remark.title,
-                remark.category_name,
-                remark.usage_count,
-            )
+        for change in changes:
+            self._create_change_item(change)
 
-    # ==========================================================
-    # Helpers
-    # ==========================================================
-
-    def _clear_frequent_list(self):
-
-        for widget in self.frequent_list.winfo_children():
+    def _clear_recent_changes(self):
+        """Remove old feed rows before refreshing the list."""
+        for widget in self.recent_changes_list.winfo_children():
             widget.destroy()
 
-    def _create_template_item(
-        self,
-        serial,
-        title,
-        category,
-        usage_count,
-    ):
+    def _show_changes_message(self, message):
+        ctk.CTkLabel(
+            self.recent_changes_list,
+            text=message,
+            font=("Segoe UI", 14),
+            text_color="gray60",
+        ).pack(pady=20)
 
-        row = ctk.CTkFrame(
-            self.frequent_list,
-            corner_radius=10,
-        )
+    @staticmethod
+    def _format_change_timestamp(value):
+        """Format stored UTC timestamps in the laptop's local timezone."""
+        if not value:
+            return "Time unavailable"
 
-        row.pack(
-            fill="x",
-            padx=5,
-            pady=5,
-        )
+        from datetime import datetime, timezone
 
-        left = ctk.CTkFrame(
-            row,
-            fg_color="transparent",
-        )
+        try:
+            timestamp = datetime.fromisoformat(str(value))
+            if timestamp.tzinfo is None:
+                # Existing SQLite audit timestamps are stored as naive UTC.
+                timestamp = timestamp.replace(tzinfo=timezone.utc)
+            return timestamp.astimezone().strftime("%d %b %Y, %I:%M %p")
+        except (TypeError, ValueError):
+            return str(value)
 
-        left.pack(
+    @staticmethod
+    def _change_summary(change):
+        """Describe the change without dumping full remark content into the feed."""
+        action = (getattr(change, "action", "") or "CHANGE").upper()
+        if action == "CREATE":
+            return "New remark created"
+        if action == "DELETE":
+            return "Remark deleted"
+
+        # For UPDATE events, compare decoded snapshots and list changed fields.
+        import json
+
+        try:
+            old_value = json.loads(change.old_value) if change.old_value else {}
+        except (TypeError, json.JSONDecodeError):
+            old_value = {}
+        try:
+            new_value = json.loads(change.new_value) if change.new_value else {}
+        except (TypeError, json.JSONDecodeError):
+            new_value = {}
+
+        if isinstance(old_value, dict) and isinstance(new_value, dict):
+            labels = {
+                "title": "title",
+                "category_name": "category",
+                "content": "content",
+                "keywords": "keywords",
+            }
+            changed = [
+                label
+                for key, label in labels.items()
+                if old_value.get(key) != new_value.get(key)
+            ]
+            if changed:
+                return "Updated: " + ", ".join(changed)
+
+        return "Remark details updated"
+
+    def _create_change_item(self, change):
+        """Render one read-only audit entry in the dashboard feed."""
+        row = ctk.CTkFrame(self.recent_changes_list, corner_radius=10)
+        row.pack(fill="x", padx=5, pady=5)
+
+        details = ctk.CTkFrame(row, fg_color="transparent")
+        details.pack(
             side="left",
             fill="both",
             expand=True,
             padx=15,
-            pady=12,
-        )
-
-        title_label = ctk.CTkLabel(
-            left,
-            text=f"{serial}. {title}",
-            font=("Segoe UI", 15, "bold"),
-            anchor="w",
-        )
-
-        title_label.pack(
-            anchor="w",
-        )
-
-        category_label = ctk.CTkLabel(
-            left,
-            text=f"Category : {category}",
-            font=("Segoe UI", 12),
-            text_color="gray65",
-            anchor="w",
-        )
-
-        category_label.pack(
-            anchor="w",
-            pady=(2, 0),
-        )
-
-        right = ctk.CTkFrame(
-            row,
-            fg_color="transparent",
-        )
-
-        right.pack(
-            side="right",
-            padx=15,
-        )
-
-        usage_badge = ctk.CTkLabel(
-            right,
-            text=f"{usage_count} Uses",
-            font=("Segoe UI", 12, "bold"),
-            fg_color="#2563EB",
-            corner_radius=12,
-            text_color="white",
-            padx=14,
-            pady=6,
-        )
-
-        usage_badge.pack(
             pady=10,
         )
+
+        user_name = getattr(change, "user_name", None) or "Unknown user"
+        action = (getattr(change, "action", None) or "CHANGE").upper()
+        remark_title = getattr(change, "remark_title", None) or "Untitled remark"
+        summary = self._change_summary(change)
+        timestamp = self._format_change_timestamp(getattr(change, "created_at", None))
+
+        ctk.CTkLabel(
+            details,
+            text=f"{user_name}  •  {action}",
+            font=("Segoe UI", 14, "bold"),
+            anchor="w",
+        ).pack(anchor="w")
+
+        ctk.CTkLabel(
+            details,
+            text=f"Remark: {remark_title}",
+            font=("Segoe UI", 13),
+            anchor="w",
+            wraplength=900,
+        ).pack(anchor="w", pady=(3, 0))
+
+        ctk.CTkLabel(
+            details,
+            text=f"{summary}  •  {timestamp}",
+            font=("Segoe UI", 11),
+            text_color="gray65",
+            anchor="w",
+            wraplength=900,
+        ).pack(anchor="w", pady=(3, 0))

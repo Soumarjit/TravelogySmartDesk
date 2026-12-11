@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Travelogy SmartDesk development backend.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedPattern: '^[a-z0-9-]+$'
+
+Globals:
+  Function:
+    Runtime: python3.14
+    Architectures: [x86_64]
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        DYNAMODB_TABLE_NAME: !Ref SmartDeskSharedDataTable
+        COGNITO_REGION: !Ref AWS::Region
+        COGNITO_USER_POOL_ID: !Ref SmartDeskUserPool
+        COGNITO_CLIENT_ID: !Ref SmartDeskUserPoolClient
+
+Resources:
+  SmartDeskSharedDataTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub travelogy-smartdesk-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Application
+          Value: TravelogySmartDesk
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  SmartDeskUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub travelogy-smartdesk-${EnvironmentName}-users
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserPoolTags:
+        Application: TravelogySmartDesk
+        Environment: !Ref EnvironmentName
+
+  SmartDeskUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub travelogy-smartdesk-${EnvironmentName}-desktop
+      UserPoolId: !Ref SmartDeskUserPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  SmartDeskAdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: Admin
+      Description: SmartDesk administrators.
+      UserPoolId: !Ref SmartDeskUserPool
+
+  SmartDeskTLGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: TL
+      Description: Team leaders with shared-data management permissions.
+      UserPoolId: !Ref SmartDeskUserPool
+
+  SmartDeskAgentGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: Agent
+      Description: Agents with read and sync permissions.
+      UserPoolId: !Ref SmartDeskUserPool
+
+  SmartDeskHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      Tags:
+        Application: TravelogySmartDesk
+        Environment: !Ref EnvironmentName
+
+  SmartDeskApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub travelogy-smartdesk-${EnvironmentName}-api
+      CodeUri: backend/
+      Handler: app.main.handler
+      Description: FastAPI backend for Travelogy SmartDesk.
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            - Sid: SmartDeskSharedDataAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+                - dynamodb:TransactWriteItems
+              Resource: !GetAtt SmartDeskSharedDataTable.Arn
+      Events:
+        ApiRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SmartDeskHttpApi
+            Path: /
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SmartDeskHttpApi
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base HTTPS URL for the SmartDesk API.
+    Value: !Sub 'https://${SmartDeskHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  DynamoDBTableName:
+    Description: Shared-data DynamoDB table.
+    Value: !Ref SmartDeskSharedDataTable
+  CognitoUserPoolId:
+    Description: Cognito User Pool ID.
+    Value: !Ref SmartDeskUserPool
+  CognitoAppClientId:
+    Description: Cognito desktop app client ID.
+    Value: !Ref SmartDeskUserPoolClient
+  CognitoRegion:
+    Description: Cognito AWS region.
+    Value: !Ref AWS::Region

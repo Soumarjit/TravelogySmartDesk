@@ -203,7 +203,7 @@ REMARKS = [
     {
         "category": "Refund",
         "title": "Refund Sent To Airline",
-        "content": "ISSUE - PAX ENQUIRED REGARDING THE REFUND // RES = INFORMED PAX WE WILL SENT THE REQ TO THE AIRLINE AND ONCES WE RECEIVED THE REFUND FROM THE AIRLINE THE REFUND WILL BE PROCESSED AS PER MOP.",
+        "content": "ISSUE - PAX ENQUIRED REGARDING THE REFUND // RES = INFORMED PAX WE WILL SEND THE REQ TO THE AIRLINE AND ONCE WE RECEIVE THE REFUND FROM THE AIRLINE THE REFUND WILL BE PROCESSED AS PER MOP.",
         "keywords": "refund sent to airline,mop,mode of payment,airline refund,refund request",
     },
     # ---------------------------------

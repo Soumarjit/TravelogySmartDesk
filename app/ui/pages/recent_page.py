@@ -14,6 +14,15 @@ class RecentPage(ctk.CTkFrame):
 
         self.knowledge_service = KnowledgeService()
         self.selected_remark = None
+        self.selected_remark_id = None
+        self.remark_buttons = {}
+
+        # Match the selected-state styling used by KnowledgePage.
+        self._selected_color = "#9AF764"
+        self._unselected_color = "#2474A9"
+        self._hover_color = "#1D5F8A"
+        self._selected_text_color = "#172116"
+        self._unselected_text_color = "#FFFFFF"
 
         self._create_layout()
 
@@ -130,6 +139,8 @@ class RecentPage(ctk.CTkFrame):
             widget.destroy()
 
         self.selected_remark = None
+        self.selected_remark_id = None
+        self.remark_buttons.clear()
 
         self.preview.delete("1.0", "end")
 
@@ -148,6 +159,9 @@ class RecentPage(ctk.CTkFrame):
             button = ctk.CTkButton(
                 self.recent_list,
                 text=remark.title,
+                fg_color=self._unselected_color,
+                hover_color=self._hover_color,
+                text_color=self._unselected_text_color,
                 command=lambda r=remark: self._show_preview(r),
             )
 
@@ -155,8 +169,27 @@ class RecentPage(ctk.CTkFrame):
                 fill="x",
                 pady=3,
             )
+            self.remark_buttons[remark.id] = button
 
         self.preview.insert("1.0", "Select a recent template.")
+
+    def _update_selection(self, selected_id):
+        """Highlight only the currently selected recent template."""
+        self.selected_remark_id = selected_id
+
+        for remark_id, button in self.remark_buttons.items():
+            is_selected = remark_id == selected_id
+            button.configure(
+                fg_color=(
+                    self._selected_color if is_selected else self._unselected_color
+                ),
+                hover_color=self._hover_color,
+                text_color=(
+                    self._selected_text_color
+                    if is_selected
+                    else self._unselected_text_color
+                ),
+            )
 
     # ==========================================================
     # Preview
@@ -165,6 +198,7 @@ class RecentPage(ctk.CTkFrame):
     def _show_preview(self, remark):
 
         self.selected_remark = remark
+        self._update_selection(remark.id)
 
         self.preview.delete("1.0", "end")
 

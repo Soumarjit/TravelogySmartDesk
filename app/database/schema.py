@@ -115,6 +115,29 @@ def create_tables():
     """)
 
     # ==========================================================
+    # Change Logs
+    # ==========================================================
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS change_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+            user_name TEXT NOT NULL,
+
+            action TEXT NOT NULL,
+
+            remark_id INTEGER,
+
+            remark_title TEXT,
+
+            old_value TEXT,
+
+            new_value TEXT,
+
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    # ==========================================================
     # Indexes
     # ==========================================================
 
@@ -136,6 +159,36 @@ def create_tables():
     cursor.execute("""
         CREATE INDEX IF NOT EXISTS idx_usage
         ON remarks(usage_count)
+    """)
+
+    # ==========================================================
+    # Cloud-to-local ID mappings (shared data cache)
+    # ==========================================================
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS smartdesk_category_mapping (
+            cloud_category_id TEXT PRIMARY KEY,
+            local_category_id INTEGER NOT NULL UNIQUE,
+            FOREIGN KEY(local_category_id) REFERENCES categories(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS smartdesk_remark_mapping (
+            cloud_remark_id TEXT PRIMARY KEY,
+            local_remark_id INTEGER NOT NULL UNIQUE,
+            FOREIGN KEY(local_remark_id) REFERENCES remarks(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_cloud_category_local
+        ON smartdesk_category_mapping(local_category_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_cloud_remark_local
+        ON smartdesk_remark_mapping(local_remark_id)
     """)
 
     conn.commit()

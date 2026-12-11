@@ -29,6 +29,7 @@ from app.ui.pages import (
 )
 
 from app.ui.widgets import StatusBar
+from app.ui.dialogs.admin_login_dialog import AdminLoginDialog
 
 
 class MainWindow(ctk.CTk):
@@ -81,6 +82,14 @@ class MainWindow(ctk.CTk):
         # -------------------------
 
         self.current_page = None
+        # ==========================================================
+        # Admin Session
+        # ==========================================================
+
+        self.admin_authenticated = False
+        self.admin_user_name = None
+        # Cognito session is kept in memory only; never persist access tokens.
+        self.admin_session = None
 
         # Stores already-created pages
         self.page_cache = {}
@@ -148,7 +157,7 @@ class MainWindow(ctk.CTk):
 
         self.sidebar = ctk.CTkFrame(
             self,
-            width=220,
+            width=195,
         )
 
         self.sidebar.grid(
@@ -249,6 +258,57 @@ class MainWindow(ctk.CTk):
 
     def show_page(self, page_class, page_name):
 
+        # ==========================================================
+        # Admin Protection
+        # ==========================================================
+
+        if page_name == "Admin":
+
+            # ------------------------------------------------------
+            # Ask for authentication only if there is no active
+            # admin session.
+            # ------------------------------------------------------
+
+            if not self.admin_authenticated:
+
+                from app.ui.dialogs.admin_login_dialog import (
+                    AdminLoginDialog,
+                )
+
+                from app.ui.dialogs.tl_identity_dialog import (
+                    TLIdentityDialog,
+                )
+
+                # --------------------------------------------------
+                # Step 1: Admin Password
+                # --------------------------------------------------
+
+                password_dialog = AdminLoginDialog(self)
+
+                self.wait_window(password_dialog)
+
+                if not password_dialog.result or not password_dialog.session:
+                    return
+
+                # --------------------------------------------------
+                # Step 2: TL Identity
+                # --------------------------------------------------
+
+                identity_dialog = TLIdentityDialog(self)
+
+                self.wait_window(identity_dialog)
+
+                if not identity_dialog.result:
+                    return
+
+                # --------------------------------------------------
+                # Create Admin Session
+                # --------------------------------------------------
+
+                self.admin_authenticated = True
+                self.admin_user_name = identity_dialog.result
+                self.admin_session = password_dialog.session
+
         # Hide current page instead of destroying it
         if self.current_page is not None:
             self.current_page.pack_forget()
@@ -256,8 +316,13 @@ class MainWindow(ctk.CTk):
         # Use cached page if it already exists
         if page_class not in self.page_cache:
 
-            self.page_cache[page_class] = page_class(self.content)
-
+            if page_class is AdminPage:
+                self.page_cache[page_class] = page_class(
+                    self.content,
+                    on_logout=self.logout_admin,
+                )
+            else:
+                self.page_cache[page_class] = page_class(self.content)
         # Retrieve cached page
         self.current_page = self.page_cache[page_class]
 
@@ -277,6 +342,24 @@ class MainWindow(ctk.CTk):
             self.current_page.on_show()
 
         self.status_bar.set(f"{page_name} opened")
+
+    # ==========================================================
+    # Admin Logout
+    # ==========================================================
+
+    def logout_admin(self):
+        """
+        Ends the current admin session and returns to Dashboard.
+        """
+
+        self.admin_authenticated = False
+        self.admin_user_name = None
+        self.admin_session = None
+
+        self.show_page(
+            DashboardPage,
+            "Dashboard",
+        )
 
     # ==========================================================
     # Run

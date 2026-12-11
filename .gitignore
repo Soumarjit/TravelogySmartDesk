@@ -1,57 +1,91 @@
-# ==========================================================
-# Python
-# ==========================================================
-
+﻿# Python
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
 
-# ==========================================================
-# Virtual Environments
-# ==========================================================
-
+# Virtual environments
 .venv/
 venv/
+backend/.venv/
 
-# ==========================================================
-# Build Output
-# ==========================================================
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
 
-build/
-dist/
-*.spec
-
-# ==========================================================
-# Runtime Files
-# ==========================================================
-
+# Local databases and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
 smartdesk.db
-logs/
 backups/
 
-# ==========================================================
-# Archives
-# ==========================================================
+# Logs
+*.log
+logs/
 
+# Build and generated output
+build/
+dist/
+.aws-sam/
 *.zip
 
-# ==========================================================
-# IDE
-# ==========================================================
-
-.vscode/
-
-# ==========================================================
 # Testing
-# ==========================================================
-
 .pytest_cache/
+.coverage
+htmlcov/
 
-# ==========================================================
-# Operating System
-# ==========================================================
-
+# IDE and operating system
+.vscode/
+.idea/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local development and backup artifacts
+backend_backup_before_crud/
+
+# Historical and local investigation files
+*.before_*.py
+README_APPLY.txt
+README_AUTH_PATCH.md
+cloud_auth_review.txt
+backend_structure.txt
+meta-values.json
+inspect_*.py
+manual_*.py
+
+# One-time migration and historical patch utilities
+/migrate_to_aws.py
+/scripts/apply_phase3_remark_cloud_patch.py
+/scripts/test_cloud_crud.py
+
+# Travelogy SmartDesk v2.0 candidate build artifacts
+/build_v2_candidate/
+/dist_v2_candidate/
+/installer/candidate_output/
+/installer/TravelogySmartDeskInstaller_Candidate.iss
+
+# Local release safety backups
+/release_safety_backups/
+
+# Travelogy SmartDesk v2.0 release build artifacts
+/build_v2_release/
+/dist_v2_release/
+/installer/release_output/
+/installer/release_test_output/
+/installer/TravelogySmartDeskInstaller_ReleaseTest.iss
+
+# Standalone database deletion checks (manual development scripts)
+test_knowledge_service_delete.py
+test_remark_delete.py
+test_remark_delete_dependencies.py
