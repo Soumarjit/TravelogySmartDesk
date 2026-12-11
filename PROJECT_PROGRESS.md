@@ -1,10 +1,10 @@
-﻿# Travelogy SmartDesk ÔÇö Master Project Status
+﻿# Travelogy SmartDesk Master Project Status
 
 **Last updated:** 10 December 2026
 **Current release:** v2.0
 **Project status:** Release candidate built and manually validated
 
-## 1. Version 2.0 ÔÇö Completed work
+## 1. Version 2.0 Completed work
 
 ### Application and interface
 - [x] Updated application branding and version metadata to v2.0.
@@ -141,7 +141,7 @@
 
 ## 7. Workflow and safety rules
 
-1. Build ÔåÆ Run ÔåÆ Verify ÔåÆ Continue.
+1. Build -> Run -> Verify -> Continue.
 2. Preserve the existing v1.1 installation and user data.
 3. Do not modify AWS resources or deploy without explicit approval.
 4. Do not delete unknown cloud resources.
